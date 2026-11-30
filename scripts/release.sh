@@ -100,7 +100,7 @@ collect_assets() {
   fi
   local a
   shopt -s nullglob
-  for a in bundle/lucky_terminal-*.tar.gz bundle/lucky_terminal-*.zip; do
+  for a in bundle/lucky_terminal-*-v"${VERSION}".tar.gz bundle/lucky_terminal-*-v"${VERSION}".zip; do
     ASSETS+=("$a")
   done
   shopt -u nullglob

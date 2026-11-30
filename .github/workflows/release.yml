@@ -22,4 +22,4 @@ jobs:
       - name: Create GitHub Release (bundles + SHA256SUMS)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/release.sh
+        run: bash ./scripts/release.sh
