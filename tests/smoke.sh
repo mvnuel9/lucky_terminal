@@ -123,7 +123,7 @@ fi
 # --- 2) --help exit 0 --------------------------------------------------------
 log_info "[2/3] --help sur les scripts utilisateur..."
 
-HELP_TARGETS_COMMON=("scripts/lint.sh")
+HELP_TARGETS_COMMON=("scripts/lint.sh" "scripts/bundle.sh" "scripts/release.sh")
 
 case "$TARGET_OS" in
   linux)
