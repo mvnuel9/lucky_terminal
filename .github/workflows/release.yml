@@ -1,0 +1,25 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build bundles and create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Smoke test (Linux, sanity gate)
+        run: bash tests/smoke.sh --os linux
+
+      - name: Create GitHub Release (bundles + SHA256SUMS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/release.sh
