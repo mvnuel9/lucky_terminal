@@ -14,6 +14,7 @@
 # Produit, pour chaque OS, dans <out-dir>/ :
 #   lucky_terminal-<os>-v<version>.tar.gz
 #   lucky_terminal-<os>-v<version>.zip
+#   SHA256SUMS        sommes de contrôle des archives générées
 #
 # Contenu de chaque archive (extraction dans un dossier unique) :
 #   <os>/            scripts, configs et polices de la plateforme
@@ -39,6 +40,7 @@ VERSION=""
 OUT_DIR="bundle"
 OS_TARGETS=()
 BUNDLE_FILES=()
+GENERATED_ARCHIVES=()
 
 parse_common_args "$@"
 
@@ -152,8 +154,26 @@ bundle_one() {
     log_ok "    $OUT_DIR/${prefix}.tar.gz"
     log_ok "    $OUT_DIR/${prefix}.zip"
   fi
+  GENERATED_ARCHIVES+=("${prefix}.tar.gz" "${prefix}.zip")
 
   lucky_run rm -rf "$staging"
+}
+
+# --- Sommes de contrôle --------------------------------------------------
+write_checksums() {
+  local sums="$OUT_DIR/SHA256SUMS"
+  if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+    log_info "    [dry-run] $sums (${#GENERATED_ARCHIVES[@]} entrée(s))"
+    return
+  fi
+  [[ ${#GENERATED_ARCHIVES[@]} -gt 0 ]] || die "Aucune archive générée — impossible d'écrire SHA256SUMS." "$LUCKY_EXIT_GENERIC"
+  local a hash
+  : >"$sums"
+  for a in "${GENERATED_ARCHIVES[@]}"; do
+    hash="$(lucky_sha256 "$OUT_DIR/$a")"
+    printf '%s  %s\n' "$hash" "$a" >>"$sums"
+  done
+  log_ok "    $sums"
 }
 
 # --- Exécution -----------------------------------------------------------
@@ -172,6 +192,8 @@ for os in "${OS_TARGETS[@]}"; do
 done
 
 lucky_run rm -rf "$OUT_DIR/.staging"
+
+write_checksums
 
 echo ""
 if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
