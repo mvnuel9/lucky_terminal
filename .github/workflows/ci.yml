@@ -29,10 +29,11 @@ jobs:
       - name: Install shfmt
         run: |
           mkdir -p "$HOME/.local/bin"
-          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 2 \
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors \
             "https://github.com/mvdan/sh/releases/download/v3.8.0/shfmt_v3.8.0_linux_amd64" \
             -o "$HOME/.local/bin/shfmt"
           chmod +x "$HOME/.local/bin/shfmt"
+          "$HOME/.local/bin/shfmt" --version
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Run scripts/lint.sh --skip-ps
