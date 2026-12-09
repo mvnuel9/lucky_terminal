@@ -72,6 +72,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 
 ```bash
 ./lucky-terminal install [--yes] [--dry-run] [--verbose]   # installe (OS auto-détecté)
 ./lucky-terminal uninstall [--yes] [--dry-run] [--verbose] # désinstalle
+./lucky-terminal doctor                                   # diagnostique l'installation
 ./lucky-terminal bundle [options...]                       # génère les archives
 ./lucky-terminal version                                   # affiche la version
 ./lucky-terminal help                                      # aide

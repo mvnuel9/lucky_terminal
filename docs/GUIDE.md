@@ -78,6 +78,7 @@ sans remplacer les scripts historiques (qui restent fonctionnels).
 | --------------------------------------- | --------------------------------------------------------------------- |
 | `./lucky-terminal install [options]`    | Installe pour l'OS auto-détecté (Linux → `linux/install.sh`, macOS → `macos/install.sh`). |
 | `./lucky-terminal uninstall [options]`  | Désinstalle pour l'OS auto-détecté (`linux/uninstall.sh`, `macos/uninstall.sh`). |
+| `./lucky-terminal doctor`               | Diagnostique l'installation (`scripts/doctor.sh`).                    |
 | `./lucky-terminal bundle [options]`     | Génère les archives de distribution (`scripts/bundle.sh`).            |
 | `./lucky-terminal version`              | Affiche la version (fichier `version` ou tag git).                    |
 | `./lucky-terminal help`                 | Affiche l'aide.                                                       |
@@ -87,6 +88,19 @@ sans remplacer les scripts historiques (qui restent fonctionnels).
 Les options `--yes`, `--dry-run` et `--verbose` sont transmises telles quelles au
 script sous-jacent. Pour `bundle`, les options sont celles de `scripts/bundle.sh`
 (`--os`, `--version`, `--out-dir`, `--dry-run`, …).
+
+### `doctor` (diagnostic)
+
+`./lucky-terminal doctor` vérifie l'état final de l'installation et affiche un
+résumé `[OK]` / `[WARN]` / `[ERROR]` par élément :
+
+- shell (`zsh` + shell de connexion par défaut),
+- Oh My Zsh et ses plug-ins (`zsh-syntax-highlighting`, `zsh-autosuggestions`),
+- thème `mvnuel-agnoster`, `~/.zshrc`, `~/.dircolors`,
+- `powerline-status` (pipx), polices Powerline, config Vim,
+- profil de terminal (GNOME Terminal via `dconf` sur Linux, Terminal.app sur macOS).
+
+Sortie : `0` si aucun échec (les avertissements ne font pas échouer), `1` sinon.
 
 ### Plateformes
 
@@ -100,6 +114,7 @@ script sous-jacent. Pour `bundle`, les options sont celles de `scripts/bundle.sh
 ```bash
 ./lucky-terminal install --dry-run --yes   # prévisualise l'installation
 ./lucky-terminal uninstall --yes           # désinstallation non interactive
+./lucky-terminal doctor                    # vérifie l'état final
 ./lucky-terminal bundle --os linux         # bundle Linux uniquement
 ./lucky-terminal version
 ```
