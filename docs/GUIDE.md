@@ -79,6 +79,7 @@ sans remplacer les scripts historiques (qui restent fonctionnels).
 | `./lucky-terminal install [options]`    | Installe pour l'OS auto-détecté (Linux → `linux/install.sh`, macOS → `macos/install.sh`). |
 | `./lucky-terminal uninstall [options]`  | Désinstalle pour l'OS auto-détecté (`linux/uninstall.sh`, `macos/uninstall.sh`). |
 | `./lucky-terminal doctor`               | Diagnostique l'installation (`scripts/doctor.sh`).                    |
+| `./lucky-terminal theme list\|set\|preview` | Gère les thèmes interchangeables (`themes/`).                      |
 | `./lucky-terminal bundle [options]`     | Génère les archives de distribution (`scripts/bundle.sh`).            |
 | `./lucky-terminal version`              | Affiche la version (fichier `version` ou tag git).                    |
 | `./lucky-terminal help`                 | Affiche l'aide.                                                       |
@@ -111,6 +112,22 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\windows\doctor.ps1
 Il vérifie : version PowerShell (7.0+), binaire Oh My Posh, modules
 (`Terminal-Icons`, `z`, `PSReadLine`), profil PowerShell, thème `mvnuel.omp.json`,
 police RobotoMono Nerd Font et profil Windows Terminal.
+
+### `theme` (thèmes interchangeables)
+
+Les variantes de thème vivent dans [`themes/`](../themes/) (`automnale`, `ocean`,
+`foret`). Chaque thème fournit un `.zsh-theme` (Zsh) et un `.omp.json` (Oh My Posh).
+
+```bash
+./lucky-terminal theme list              # liste les thèmes + thème actif
+./lucky-terminal theme preview ocean     # affiche la palette d'un thème
+./lucky-terminal theme set ocean         # active un thème (Zsh)
+./lucky-terminal theme set ocean --dry-run  # prévisualise sans modifier
+```
+
+`theme set` copie le `.zsh-theme` dans `~/.oh-my-zsh/themes/` et met à jour
+`ZSH_THEME` dans `~/.zshrc` (avec sauvegarde `.bak.mvnuel-*`). L'activation
+automatique côté Windows/Oh My Posh arrivera avec le point d'entrée PowerShell.
 
 ### Plateformes
 

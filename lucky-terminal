@@ -6,6 +6,7 @@
 #   ./lucky-terminal install   [--yes] [--dry-run] [--verbose]
 #   ./lucky-terminal uninstall [--yes] [--dry-run] [--verbose]
 #   ./lucky-terminal doctor                     # diagnostique l'installation
+#   ./lucky-terminal theme list|set|preview     # gère les thèmes
 #   ./lucky-terminal bundle    [options...]     # voir scripts/bundle.sh --help
 #   ./lucky-terminal version                    # affiche la version
 #   ./lucky-terminal help                       # affiche cette aide
@@ -31,6 +32,7 @@ Usage :
   ./lucky-terminal install   [--yes] [--dry-run] [--verbose]   Installe (OS auto-détecté)
   ./lucky-terminal uninstall [--yes] [--dry-run] [--verbose]   Désinstalle (OS auto-détecté)
   ./lucky-terminal doctor                                      Diagnostique l'installation
+  ./lucky-terminal theme  list|set|preview                     Gère les thèmes (voir themes/)
   ./lucky-terminal bundle    [options...]                      Génère les archives (voir scripts/bundle.sh)
   ./lucky-terminal version                                     Affiche la version
   ./lucky-terminal help                                        Affiche cette aide
@@ -48,6 +50,96 @@ get_version() {
     v="${v#v}"
   fi
   printf '%s\n' "$v"
+}
+
+theme_active() {
+  # Renvoie le nom du thème Zsh actif (alias mvnuel-agnoster -> automnale).
+  local active=""
+  if [[ -f "$HOME/.zshrc" ]]; then
+    active="$(grep -m1 -E '^[[:space:]]*ZSH_THEME=' "$HOME/.zshrc" 2>/dev/null | cut -d= -f2- | tr -d '"' | tr -d "'" | tr -d '[:space:]')"
+  fi
+  [[ "$active" == "mvnuel-agnoster" ]] && active="automnale"
+  printf '%s\n' "$active"
+}
+
+theme_help() {
+  cat <<'EOF'
+Usage :
+  ./lucky-terminal theme list                 # liste les thèmes disponibles
+  ./lucky-terminal theme preview <nom>        # affiche la palette d'un thème
+  ./lucky-terminal theme set <nom> [--dry-run]  # active un thème (Zsh)
+
+Thèmes disponibles dans themes/ (voir themes/README.md).
+EOF
+}
+
+theme_list() {
+  local active
+  active="$(theme_active)"
+  local d name
+  for d in "${SCRIPT_DIR}"/themes/*/; do
+    [[ -d "$d" ]] || continue
+    name="$(basename "$d")"
+    if [[ "$name" == "$active" ]]; then
+      log_info "* $name (actif)"
+    else
+      log_info "  $name"
+    fi
+  done
+  [[ -n "$active" ]] && log_info "(thème Zsh actif : $active)"
+}
+
+theme_preview() {
+  local name="${1:-}"
+  if [[ -z "$name" ]]; then
+    log_info "Utilisation : ./lucky-terminal theme preview <nom>"
+    theme_list
+    return 0
+  fi
+  local zsh_file="${SCRIPT_DIR}/themes/${name}/${name}.zsh-theme"
+  local omp_file="${SCRIPT_DIR}/themes/${name}/${name}.omp.json"
+  [[ -f "$zsh_file" ]] || die "Thème inconnu : '$name'." "$LUCKY_EXIT_MISSING_FILE"
+  log_info "Thème : $name"
+  log_info "Palette :"
+  local colors
+  colors="$(grep -oE '#[0-9a-fA-F]{6}' "$zsh_file" 2>/dev/null | tr '[:lower:]' '[:upper:]' | sort -u)"
+  printf '  %s\n' $colors
+  [[ -f "$omp_file" ]] && log_info "(variante Oh My Posh disponible : $omp_file)"
+}
+
+theme_set() {
+  parse_common_args "$@"
+  set -- "${LUCKY_REMAINING_ARGS[@]}"
+  local name="${1:-}"
+  [[ -n "$name" ]] || die "Usage : ./lucky-terminal theme set <nom> [--dry-run]" "$LUCKY_EXIT_USAGE"
+  local src="${SCRIPT_DIR}/themes/${name}/${name}.zsh-theme"
+  [[ -f "$src" ]] || die "Thème inconnu : '$name'." "$LUCKY_EXIT_MISSING_FILE"
+
+  local dest_dir="$HOME/.oh-my-zsh/themes"
+  local dest="$dest_dir/${name}.zsh-theme"
+  lucky_run mkdir -p "$dest_dir"
+  lucky_run cp "$src" "$dest"
+
+  if [[ -f "$HOME/.zshrc" ]]; then
+    if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+      log_info "[dry-run] ZSH_THEME=\"$name\" dans $HOME/.zshrc"
+    else
+      local bak="$HOME/.zshrc.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
+      cp "$HOME/.zshrc" "$bak"
+      awk -v theme="$name" '
+        BEGIN { replaced = 0 }
+        /^[[:space:]]*ZSH_THEME=/ { print "ZSH_THEME=\"" theme "\""; replaced = 1; next }
+        { print }
+        END { if (!replaced) print "ZSH_THEME=\"" theme "\"" }
+      ' "$HOME/.zshrc" >"$HOME/.zshrc.tmp.mvnuel"
+      mv "$HOME/.zshrc.tmp.mvnuel" "$HOME/.zshrc"
+      log_ok "ZSH_THEME=\"$name\" appliqué (sauvegarde : $bak)"
+    fi
+  else
+    log_warn "$HOME/.zshrc introuvable — ZSH_THEME non modifié."
+  fi
+
+  log_info "Relancez zsh (ou ouvrez un nouveau terminal) pour voir le thème."
 }
 
 CMD="${1:-}"
@@ -76,6 +168,21 @@ case "$CMD" in
     ;;
   doctor)
     bash "${SCRIPT_DIR}/scripts/doctor.sh" "$@"
+    ;;
+  theme)
+    theme_sub="${1:-}"
+    if [[ $# -gt 0 ]]; then shift; fi
+    case "$theme_sub" in
+      list) theme_list ;;
+      set) theme_set "$@" ;;
+      preview) theme_preview "$@" ;;
+      "" | --help | -h) theme_help ;;
+      *)
+        log_error "Sous-commande theme inconnue : $theme_sub"
+        theme_help
+        exit "$LUCKY_EXIT_USAGE"
+        ;;
+    esac
     ;;
   version | --version | -V)
     get_version
