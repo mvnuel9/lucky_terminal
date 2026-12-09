@@ -156,6 +156,24 @@ LUCKY_THEME=ocean ./linux/install_profile.sh --yes
 donné, en conservant d'abord l'état courant (`*.before-rollback-<ts>`).
 `report` équivaut à `doctor --report`.
 
+### `update` (mise à jour)
+
+```bash
+./lucky-terminal update --check     # compare version installée vs distante
+./lucky-terminal update --dry-run   # affiche le plan
+./lucky-terminal update             # met à jour vers la dernière release
+```
+
+Deux chemins selon l'installation :
+
+- **Dépôt git cloné** : `git pull` + ré-application de `install_profile.sh`.
+- **Installé depuis une archive** : téléchargement du dernier bundle de l'OS,
+  vérification SHA256, extraction, puis `install_profile.sh` + marqueur de
+  version (`~/.config/mvnuel/version`).
+
+Windows : `pwsh -File .\lucky-terminal.ps1 update [check]` (même logique,
+via `install_profile.ps1`).
+
 ### Plateformes
 
 - **Linux / macOS** : gérés par `./lucky-terminal` (Bash).

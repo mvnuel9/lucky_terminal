@@ -26,6 +26,7 @@ function Write-LuckyHelp {
     Write-Host "  ./lucky-terminal.ps1 install   [-Yes] [-DryRun]   Installe"
     Write-Host "  ./lucky-terminal.ps1 uninstall [-Yes] [-DryRun]   Désinstalle"
     Write-Host "  ./lucky-terminal.ps1 doctor                       Diagnostique l'installation"
+    Write-Host "  ./lucky-terminal.ps1 update  [check] [-DryRun]    Met à jour vers la dernière release"
     Write-Host "  ./lucky-terminal.ps1 theme  list|set|preview      Gère les thèmes (Oh My Posh)"
     Write-Host "  ./lucky-terminal.ps1 bundle [options...]          Génère les archives (nécessite bash)"
     Write-Host "  ./lucky-terminal.ps1 version                      Affiche la version"
@@ -132,6 +133,98 @@ function Invoke-ThemeSet {
     }
 }
 
+function Get-LuckyInstalledVersion {
+    $marker = Join-Path $HOME ".config\mvnuel\version"
+    if (Test-Path -LiteralPath $marker) {
+        $v = (Get-Content -LiteralPath $marker -Raw).Trim()
+        if ($v) { return $v }
+    }
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if ($git -and (Test-Path -LiteralPath (Join-Path $scriptDir ".git"))) {
+        $tag = & git -C $scriptDir describe --tags --abbrev=0 2>$null
+        if ($tag) { return ([string]$tag).TrimStart('v') }
+    }
+    return "unknown"
+}
+
+function Get-LuckyLatestVersion {
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/mvnuel9/lucky_terminal/releases/latest" -Headers @{ "User-Agent" = "lucky-terminal" }
+    return ([string]$release.tag_name).TrimStart('v')
+}
+
+function Invoke-LuckyUpdate {
+    param([string[]]$UpdateArgs)
+    $checkOnly = ($UpdateArgs -contains "check") -or ($UpdateArgs -contains "--check")
+
+    $installed = Get-LuckyInstalledVersion
+    Write-Host "Version installée : $installed"
+
+    try {
+        $latest = Get-LuckyLatestVersion
+    } catch {
+        Invoke-Die "Impossible de déterminer la dernière version (réseau ?)." -ExitCode $Script:Lucky_Exit_Generic
+    }
+    Write-Host "Dernière version   : $latest"
+
+    if ($checkOnly) {
+        if ($installed -eq $latest) {
+            Write-Host "[OK] À jour ($installed)."
+            exit 0
+        }
+        Write-Host "Mise à jour disponible : $installed -> $latest"
+        exit 1
+    }
+
+    if ($installed -eq $latest) {
+        Write-Host "[OK] Déjà à jour ($installed)."
+        exit 0
+    }
+
+    Write-Host "Mise à jour : $installed -> $latest"
+
+    # Chemin 1 : dépôt git cloné.
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if ($git -and (Test-Path -LiteralPath (Join-Path $scriptDir ".git"))) {
+        Write-Host "Dépôt git détecté : mise à jour via git pull."
+        if ($DryRun) {
+            Write-Host "[dry-run] git pull --ff-only"
+        } else {
+            & git -C $scriptDir pull --ff-only
+        }
+        & (Join-Path $scriptDir "windows\install_profile.ps1") -Yes -DryRun:$DryRun
+        Write-Host "Mise à jour terminée ($latest)."
+        return
+    }
+
+    # Chemin 2 : téléchargement du bundle Windows.
+    $bundle = "lucky_terminal-windows-v$latest.zip"
+    $baseUrl = "https://github.com/mvnuel9/lucky_terminal/releases/download/v$latest"
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("lucky-update-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+    try {
+        if ($DryRun) {
+            Write-Host "[dry-run] Téléchargement $baseUrl/$bundle + vérification SHA256"
+        } else {
+            Invoke-WebRequest -Uri "$baseUrl/$bundle" -OutFile (Join-Path $tmp $bundle)
+            Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS" -OutFile (Join-Path $tmp "SHA256SUMS")
+            $line = Get-Content -LiteralPath (Join-Path $tmp "SHA256SUMS") | Where-Object { $_ -like "* $bundle" } | Select-Object -First 1
+            if (-not $line) { throw "Somme SHA256 introuvable pour $bundle" }
+            $expected = ($line -split '\s+')[0]
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $tmp $bundle)).Hash.ToLower()
+            if ($actual -ne $expected.ToLower()) { throw "Somme SHA256 invalide pour $bundle" }
+            Expand-Archive -LiteralPath (Join-Path $tmp $bundle) -DestinationPath $tmp -Force
+            $extracted = Join-Path $tmp "lucky_terminal-windows-v$latest"
+            & (Join-Path $extracted "windows\install_profile.ps1") -Yes
+            $markerDir = Join-Path $HOME ".config\mvnuel"
+            New-Item -ItemType Directory -Path $markerDir -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $markerDir "version") -Value $latest -NoNewline
+        }
+        Write-Host "Mise à jour terminée ($latest)."
+    } finally {
+        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 # --- Help / version -------------------------------------------------------
 if ($Help -or $Command -in @("", "help", "--help", "-h")) {
     Write-LuckyHelp
@@ -153,6 +246,9 @@ switch ($Command) {
     }
     "doctor" {
         & (Join-Path $scriptDir "windows\doctor.ps1")
+    }
+    "update" {
+        Invoke-LuckyUpdate -Args $Remaining
     }
     "theme" {
         $sub = if ($Remaining.Count -gt 0) { $Remaining[0] } else { "" }
