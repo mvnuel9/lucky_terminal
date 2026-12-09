@@ -3,7 +3,11 @@ param(
     [switch]$Yes,
     # Enregistre les .ttf/.otf d'un dossier (ex. Nerd Fonts extrait ailleurs) dans les polices utilisateur Windows.
     # Si vide, utilise windows/fonts/RobotoMono/ livré avec le dépôt.
-    [string]$NerdFontDirectory = ""
+    [string]$NerdFontDirectory = "",
+    # Affiche uniquement le plan d'execution sans rien modifier.
+    [switch]$DryRun,
+    # Affiche l'aide et quitte.
+    [switch]$Help
 )
 
 # Détermination du répertoire du script (compatible PS 5.1+)
@@ -14,9 +18,21 @@ if ([string]::IsNullOrWhiteSpace($scriptDir)) {
 }
 # Chargement des fonctions utilitaires communes
 . (Join-Path $scriptDir "_common.ps1")
+$Script:Lucky_DryRun = $DryRun
+
+if ($Help) {
+    Write-Host "Usage :"
+    Write-Host "  powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install_fonts.ps1 [-Yes] [-DryRun]"
+    Write-Host "  Options : -Yes  -NerdFontDirectory <chemin>  -DryRun  -Help"
+    exit 0
+}
 
 Assert-Windows
 Assert-PowerShellVersion
+
+if ($DryRun) {
+    Write-Host "[dry-run] Mode simulation : aucune modification ne sera effectuee."
+}
 
 function Test-RobotoMonoNerdFontInstalled {
     <#
@@ -129,7 +145,9 @@ if (Test-RobotoMonoNerdFontInstalled) {
     Write-Host "    Installez a la main ou relancez avec -NerdFontDirectory `"<chemin>`"."
 } else {
     Write-Host "==> Enregistrement des polices utilisateur (source: $sourceDir)..."
-    Install-UserFontsFromDirectory -Directory $sourceDir
+    Invoke-LuckyAction -Message "Enregistrement des polices depuis $sourceDir" -Action {
+        Install-UserFontsFromDirectory -Directory $sourceDir
+    }
 }
 
 Write-Host "OK Etape Fonts terminee."

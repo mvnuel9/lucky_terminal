@@ -21,6 +21,10 @@ $Script:Lucky_Exit_MissingFile = 21
 # Windows PowerShell 5.1 (Desktop) n'est plus supporté pour installer.
 $Script:Lucky_MinPowerShellVersion = [version]'7.0'
 
+# Mode simulation : positionné par chaque script depuis son paramètre -DryRun
+# (après dot-source de _common.ps1). Confirm-Step et Invoke-LuckyAction le lisent.
+$Script:Lucky_DryRun = $false
+
 function Invoke-Die {
     [CmdletBinding()]
     param(
@@ -61,6 +65,11 @@ function Confirm-Step {
         [Parameter()][switch]$Yes
     )
 
+    if ($Script:Lucky_DryRun) {
+        Write-Host "[dry-run] confirmation: $Message"
+        return $true
+    }
+
     if ($Yes) {
         Write-Host "OK (--Yes): $Message"
         return $true
@@ -68,6 +77,21 @@ function Confirm-Step {
 
     $answer = Read-Host "$Message [y/N]"
     return $answer -match "^(y|yes|o|oui)$"
+}
+
+function Invoke-LuckyAction {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$Message,
+        [Parameter(Mandatory = $true)][scriptblock]$Action
+    )
+
+    if ($Script:Lucky_DryRun) {
+        Write-Host "[dry-run] $Message"
+        return
+    }
+
+    & $Action
 }
 
 function Ensure-Dir {

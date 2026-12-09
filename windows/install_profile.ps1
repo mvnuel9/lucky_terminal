@@ -1,6 +1,10 @@
 [CmdletBinding()]
 param(
-    [switch]$Yes
+    [switch]$Yes,
+    # Affiche uniquement le plan d'execution sans rien modifier.
+    [switch]$DryRun,
+    # Affiche l'aide et quitte.
+    [switch]$Help
 )
 
 # Détermination du répertoire du script (compatible PS 5.1+)
@@ -11,9 +15,21 @@ if ([string]::IsNullOrWhiteSpace($scriptDir)) {
 }
 # Chargement des fonctions utilitaires communes
 . (Join-Path $scriptDir "_common.ps1")
+$Script:Lucky_DryRun = $DryRun
+
+if ($Help) {
+    Write-Host "Usage :"
+    Write-Host "  powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install_profile.ps1 [-Yes] [-DryRun]"
+    Write-Host "  Options : -Yes  -DryRun  -Help"
+    exit 0
+}
 
 Assert-Windows
 Assert-PowerShellVersion
+
+if ($DryRun) {
+    Write-Host "[dry-run] Mode simulation : aucune modification ne sera effectuee."
+}
 
 $configsDir = Join-Path -Path $scriptDir -ChildPath "configs"
 
@@ -45,45 +61,53 @@ if (-not (Test-Path -LiteralPath $profileSource)) {
 }
 
 Write-Host "==> Copie du theme Oh My Posh..."
-Ensure-Dir -Path $themeTargetDir
-Copy-Item -LiteralPath $themeSource -Destination $themeTarget -Force
+Invoke-LuckyAction -Message "Copie du theme vers $themeTarget" -Action {
+    Ensure-Dir -Path $themeTargetDir
+    Copy-Item -LiteralPath $themeSource -Destination $themeTarget -Force
+}
 
 Write-Host "==> Sauvegarde et installation du profil PowerShell..."
-Ensure-Dir -Path $profileTargetDir
-if (Test-Path -LiteralPath $profileTarget) {
-    $backup = "$profileTarget.bak.mvnuel.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-    Copy-Item -LiteralPath $profileTarget -Destination $backup -Force
-    Write-Host "    Profil sauvegarde vers: $backup"
+Invoke-LuckyAction -Message "Sauvegarde + installation du profil vers $profileTarget" -Action {
+    Ensure-Dir -Path $profileTargetDir
+    if (Test-Path -LiteralPath $profileTarget) {
+        $backup = "$profileTarget.bak.mvnuel.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+        Copy-Item -LiteralPath $profileTarget -Destination $backup -Force
+        Write-Host "    Profil sauvegarde vers: $backup"
+    }
+    Copy-Item -LiteralPath $profileSource -Destination $profileTarget -Force
 }
-Copy-Item -LiteralPath $profileSource -Destination $profileTarget -Force
 
 Write-Host "==> Fichiers utilitaires (aliases/functions)..."
 $aliasesPath = Join-Path -Path $profileTargetDir -ChildPath "aliases.ps1"
 $functionsPath = Join-Path -Path $profileTargetDir -ChildPath "functions.ps1"
-if (-not (Test-Path -LiteralPath $aliasesPath)) { New-Item -ItemType File -Path $aliasesPath | Out-Null }
-if (-not (Test-Path -LiteralPath $functionsPath)) { New-Item -ItemType File -Path $functionsPath | Out-Null }
+Invoke-LuckyAction -Message "Creation des fichiers aliases.ps1 / functions.ps1 si absents" -Action {
+    if (-not (Test-Path -LiteralPath $aliasesPath)) { New-Item -ItemType File -Path $aliasesPath | Out-Null }
+    if (-not (Test-Path -LiteralPath $functionsPath)) { New-Item -ItemType File -Path $functionsPath | Out-Null }
+}
 
 if (Confirm-Step -Message "Importer un profil Windows Terminal Mvnuel d'exemple ?" -Yes:$Yes) {
-    $terminalInstalled = $false
-    foreach ($target in $terminalTargets) {
-        $targetDir = Split-Path -Parent $target
-        if (-not (Test-Path -LiteralPath $targetDir)) {
-            continue
+    Invoke-LuckyAction -Message "Import du profil Windows Terminal (settings.json + backup)" -Action {
+        $terminalInstalled = $false
+        foreach ($target in $terminalTargets) {
+            $targetDir = Split-Path -Parent $target
+            if (-not (Test-Path -LiteralPath $targetDir)) {
+                continue
+            }
+
+            if (Test-Path -LiteralPath $target) {
+                $backup = "$target.bak.mvnuel.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+                Copy-Item -LiteralPath $target -Destination $backup -Force
+                Write-Host "    Sauvegarde settings.json: $backup"
+            }
+
+            Copy-Item -LiteralPath $terminalSource -Destination $target -Force
+            Write-Host "    Profil applique dans: $target"
+            $terminalInstalled = $true
         }
 
-        if (Test-Path -LiteralPath $target) {
-            $backup = "$target.bak.mvnuel.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-            Copy-Item -LiteralPath $target -Destination $backup -Force
-            Write-Host "    Sauvegarde settings.json: $backup"
+        if (-not $terminalInstalled) {
+            Write-Host "    Windows Terminal introuvable. Le fichier modele reste disponible dans windows/configs/."
         }
-
-        Copy-Item -LiteralPath $terminalSource -Destination $target -Force
-        Write-Host "    Profil applique dans: $target"
-        $terminalInstalled = $true
-    }
-
-    if (-not $terminalInstalled) {
-        Write-Host "    Windows Terminal introuvable. Le fichier modele reste disponible dans windows/configs/."
     }
 } else {
     Write-Host "    Import Windows Terminal ignore."

@@ -109,6 +109,10 @@ Sortie : `0` si aucun échec (les avertissements ne font pas échouer), `1` sino
   dans une case suivante). Sortie en `LUCKY_EXIT_UNSUPPORTED_OS` (20) avec un
   message pointant vers `windows/*.ps1`.
 
+> Les scripts `windows/*.ps1` acceptent désormais les options communes `-Yes`,
+> `-DryRun` et `-Help` (voir `windows/README.md`), en attendant le point d'entrée
+> PowerShell unifié.
+
 ### Exemples
 
 ```bash

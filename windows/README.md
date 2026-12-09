@@ -34,7 +34,7 @@ Le dossier **`fonts/`** regroupe les polices **Nerd Font** compatibles avec Oh M
 ## 💡 En clair : à quoi sert chaque script
 
 ### Mode one-click (installation en un clic)
-- **`install.ps1`** : le **parcours tout-en-un** — enchaîne les trois étapes modulaires ci-dessous et forwarde les paramètres (`-Yes`, `-ForcePSReadLineUpdate`, `-NerdFontDirectory`).
+- **`install.ps1`** : le **parcours tout-en-un** — enchaîne les trois étapes modulaires ci-dessous et forwarde les paramètres (`-Yes`, `-ForcePSReadLineUpdate`, `-NerdFontDirectory`, `-DryRun`).
 
 ### Mode étapes (pour debugger / installer à la carte)
 - **`install_fonts.ps1`** : enregistre **RobotoMono Nerd Font** depuis `fonts/RobotoMono/` (ou `-NerdFontDirectory`) dans les polices utilisateur Windows. Détecte les polices déjà installées pour ne pas doublonner.
@@ -120,6 +120,16 @@ Avec historique PSReadLine :
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 -Yes -WithHistory
 ```
+
+### Options communes
+
+Tous les scripts acceptent :
+
+| Option     | Effet                                                              |
+| ---------- | ------------------------------------------------------------------ |
+| `-Yes`     | Mode non interactif (répond « oui » aux confirmations).            |
+| `-DryRun`  | Affiche le plan d'exécution sans rien modifier.                    |
+| `-Help`    | Affiche l'aide.                                                    |
 
 ---
 

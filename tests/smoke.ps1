@@ -132,6 +132,7 @@ if (-not (Test-Path -LiteralPath $commonPath)) {
         'Assert-Windows',
         'Assert-PowerShellVersion',
         'Confirm-Step',
+        'Invoke-LuckyAction',
         'Ensure-Dir',
         'Test-IsWindowsHost',
         'Get-PowerShellVersion',
