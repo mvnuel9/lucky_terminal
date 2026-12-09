@@ -191,7 +191,8 @@ case "$OS_NAME" in
     ;;
   *)
     log_error "Plateforme non supportée par le doctor Bash (lucky_os = '$OS_NAME')."
-    log_info "Windows : doctor PowerShell prévu dans une case suivante."
+    log_info "Windows : utilisez le doctor PowerShell —"
+    log_info "  pwsh -NoProfile -ExecutionPolicy Bypass -File windows/doctor.ps1"
     exit "$LUCKY_EXIT_UNSUPPORTED_OS"
     ;;
 esac

@@ -22,6 +22,7 @@ windows/
 ├── install_fonts.ps1        # Enregistre les polices Nerd Font
 ├── install_terminal.ps1     # Oh My Posh + modules PowerShell
 ├── install_profile.ps1      # $PROFILE, thème Oh My Posh, Windows Terminal
+├── doctor.ps1               # Diagnostic de l'installation (état final)
 ├── purge_profile.ps1
 ├── uninstall.ps1
 └── README.md
@@ -40,6 +41,9 @@ Le dossier **`fonts/`** regroupe les polices **Nerd Font** compatibles avec Oh M
 - **`install_fonts.ps1`** : enregistre **RobotoMono Nerd Font** depuis `fonts/RobotoMono/` (ou `-NerdFontDirectory`) dans les polices utilisateur Windows. Détecte les polices déjà installées pour ne pas doublonner.
 - **`install_terminal.ps1`** : retire l'ancien module `oh-my-posh` déprécié, installe le **binaire Oh My Posh** via `winget`, puis installe les modules PowerShell (`Terminal-Icons`, `z`, `PSReadLine`).
 - **`install_profile.ps1`** : copie le thème Oh My Posh vers `$HOME\.config\mvnuel\`, sauvegarde et remplace `$PROFILE`, crée `aliases.ps1`/`functions.ps1`, propose d'écraser le `settings.json` de Windows Terminal.
+
+### Diagnostic
+- **`doctor.ps1`** : vérifie l'état final (version PowerShell, Oh My Posh, modules, profil, thème, polices, Windows Terminal) et affiche un résumé `[OK]` / `[WARN]` / `[ERROR]`. Sortie `0` si tout va bien, `1` sinon.
 
 ### Désinstallation
 - **`uninstall.ps1`** : retire ce que le projet a ajouté, en **gardant des sauvegardes** là où c'est prévu pour que tu puisses récupérer l'ancien profil si besoin.

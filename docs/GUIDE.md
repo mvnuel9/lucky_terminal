@@ -102,6 +102,16 @@ résumé `[OK]` / `[WARN]` / `[ERROR]` par élément :
 
 Sortie : `0` si aucun échec (les avertissements ne font pas échouer), `1` sinon.
 
+**Windows** dispose de son propre doctor :
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\windows\doctor.ps1
+```
+
+Il vérifie : version PowerShell (7.0+), binaire Oh My Posh, modules
+(`Terminal-Icons`, `z`, `PSReadLine`), profil PowerShell, thème `mvnuel.omp.json`,
+police RobotoMono Nerd Font et profil Windows Terminal.
+
 ### Plateformes
 
 - **Linux / macOS** : gérés.

@@ -136,7 +136,8 @@ if (-not (Test-Path -LiteralPath $commonPath)) {
         'Ensure-Dir',
         'Test-IsWindowsHost',
         'Get-PowerShellVersion',
-        'Test-PowerShellVersionSupported'
+        'Test-PowerShellVersionSupported',
+        'Test-RobotoMonoNerdFontInstalled'
     )
     foreach ($fn in $expectedFunctions) {
         Invoke-Test -Label "function exists: $fn" -Body {
