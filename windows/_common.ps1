@@ -52,11 +52,53 @@ function Test-PowerShellVersionSupported {
 }
 
 function Assert-PowerShellVersion {
+    [CmdletBinding()]
+    param(
+        [switch]$Yes
+    )
+
     if (Test-PowerShellVersionSupported) {
         Write-Host "    PowerShell $($PSVersionTable.PSVersion) detecte (>= $($Script:Lucky_MinPowerShellVersion))."
         return
     }
-    Invoke-Die "PowerShell $($PSVersionTable.PSVersion) detecte. Lucky Terminal requiert PowerShell Core $($Script:Lucky_MinPowerShellVersion)+ pour l'installation (https://aka.ms/powershell)." -ExitCode $Script:Lucky_Exit_UnsupportedOS
+
+    Write-Host "[WARN]  PowerShell $($PSVersionTable.PSVersion) detecte. Lucky Terminal requiert PowerShell Core $($Script:Lucky_MinPowerShellVersion)+." -ForegroundColor Yellow
+
+    # pwsh (PowerShell 7+) deja installe : il suffit de relancer avec pwsh.
+    if (Get-Command pwsh -ErrorAction SilentlyContinue) {
+        Write-Host "    pwsh est deja installe. Relancez le script avec :"
+        Write-Host "      pwsh -NoProfile -ExecutionPolicy Bypass -File <chemin>"
+        exit $Script:Lucky_Exit_UnsupportedOS
+    }
+
+    # Mode simulation : on affiche le plan et on s'arrete.
+    if ($Script:Lucky_DryRun) {
+        Write-Host "[dry-run] winget install Microsoft.PowerShell"
+        Write-Host "    (PowerShell 7 requis pour continuer — installation non effectuee en -DryRun)"
+        exit $Script:Lucky_Exit_UnsupportedOS
+    }
+
+    $install = $Yes
+    if (-not $Yes) {
+        $answer = Read-Host "Installer PowerShell 7 via winget ? [y/N]"
+        $install = $answer -match "^(y|yes|o|oui)$"
+    }
+
+    if ($install) {
+        $winget = Get-Command winget -ErrorAction SilentlyContinue
+        if ($winget) {
+            Write-Host "    Installation de PowerShell 7 via winget..."
+            & winget.exe install --id Microsoft.PowerShell --exact --accept-package-agreements --accept-source-agreements
+        } else {
+            Write-Host "    winget introuvable. Installez PowerShell 7 manuellement : https://aka.ms/powershell"
+        }
+        Write-Host ""
+        Write-Host "    PowerShell 7 installe. Fermez toutes les fenetres, puis relancez avec :" -ForegroundColor Yellow
+        Write-Host "      pwsh -NoProfile -ExecutionPolicy Bypass -File <chemin>" -ForegroundColor Yellow
+        exit $Script:Lucky_Exit_UnsupportedOS
+    }
+
+    Invoke-Die "Installation annulee pour incompatibilite (PowerShell 7 requis)." -ExitCode $Script:Lucky_Exit_UnsupportedOS
 }
 
 function Confirm-Step {

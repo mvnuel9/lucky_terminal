@@ -29,7 +29,7 @@ if ($Help) {
 }
 
 Assert-Windows
-Assert-PowerShellVersion
+Assert-PowerShellVersion -Yes:$Yes
 
 if ($DryRun) {
     Write-Host "[dry-run] Mode simulation : aucune modification ne sera effectuee."
