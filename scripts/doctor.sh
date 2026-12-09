@@ -7,6 +7,7 @@
 #
 # Usage :
 #   ./scripts/doctor.sh
+#   ./scripts/doctor.sh --report        # écrit aussi un rapport dans logs/
 #   ./scripts/doctor.sh --help
 #   ./lucky-terminal doctor
 #
@@ -21,8 +22,10 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 . "${SCRIPT_DIR}/_common.sh"
 
 parse_common_args "$@"
+REPORT=0
 for arg in ${LUCKY_REMAINING_ARGS[@]+"${LUCKY_REMAINING_ARGS[@]}"}; do
   case "$arg" in
+    --report) REPORT=1 ;;
     --help | -h)
       awk '/^#/{print; next} {exit}' "$0"
       exit 0
@@ -30,6 +33,14 @@ for arg in ${LUCKY_REMAINING_ARGS[@]+"${LUCKY_REMAINING_ARGS[@]}"}; do
     *) log_warn "Option inconnue ignorée : $arg" ;;
   esac
 done
+
+# En mode --report, duplique la sortie dans logs/doctor-<timestamp>.log.
+if [[ "$REPORT" -eq 1 ]]; then
+  mkdir -p "${REPO_ROOT}/logs"
+  report_file="${REPO_ROOT}/logs/doctor-$(date +%Y%m%d-%H%M%S).log"
+  exec > >(tee -a "$report_file") 2>&1
+  log_info "Rapport enregistré dans : $report_file"
+fi
 
 OS_NAME="$(lucky_os)"
 FAILURES=0

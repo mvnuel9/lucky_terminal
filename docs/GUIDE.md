@@ -79,6 +79,8 @@ sans remplacer les scripts historiques (qui restent fonctionnels).
 | `./lucky-terminal install [options]`    | Installe pour l'OS auto-détecté (Linux → `linux/install.sh`, macOS → `macos/install.sh`). |
 | `./lucky-terminal uninstall [options]`  | Désinstalle pour l'OS auto-détecté (`linux/uninstall.sh`, `macos/uninstall.sh`). |
 | `./lucky-terminal doctor`               | Diagnostique l'installation (`scripts/doctor.sh`).                    |
+| `./lucky-terminal report`               | Rapport de diagnostic écrit dans `logs/doctor-<timestamp>.log`.       |
+| `./lucky-terminal rollback [--list] [<fichier>]` | Restaure la sauvegarde `.bak.mvnuel-*` la plus récente.      |
 | `./lucky-terminal theme list\|set\|preview` | Gère les thèmes interchangeables (`themes/`).                      |
 | `./lucky-terminal bundle [options]`     | Génère les archives de distribution (`scripts/bundle.sh`).            |
 | `./lucky-terminal version`              | Affiche la version (fichier `version` ou tag git).                    |
@@ -128,6 +130,18 @@ Les variantes de thème vivent dans [`themes/`](../themes/) (`automnale`, `ocean
 `theme set` copie le `.zsh-theme` dans `~/.oh-my-zsh/themes/` et met à jour
 `ZSH_THEME` dans `~/.zshrc` (avec sauvegarde `.bak.mvnuel-*`). L'activation
 automatique côté Windows/Oh My Posh arrivera avec le point d'entrée PowerShell.
+
+### `rollback` et `report` (observabilité)
+
+```bash
+./lucky-terminal rollback --list          # liste les sauvegardes .bak.mvnuel-*
+./lucky-terminal rollback ~/.zshrc        # restaure la sauvegarde la plus récente
+./lucky-terminal report                   # diagnostic + copie dans logs/doctor-<ts>.log
+```
+
+`rollback` restaure la sauvegarde `.bak.mvnuel-*` la plus récente du fichier
+donné, en conservant d'abord l'état courant (`*.before-rollback-<ts>`).
+`report` équivaut à `doctor --report`.
 
 ### Plateformes
 

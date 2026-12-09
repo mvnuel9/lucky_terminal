@@ -73,6 +73,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 
 ./lucky-terminal install [--yes] [--dry-run] [--verbose]   # installe (OS auto-détecté)
 ./lucky-terminal uninstall [--yes] [--dry-run] [--verbose] # désinstalle
 ./lucky-terminal doctor                                   # diagnostique l'installation
+./lucky-terminal report                                   # rapport de diagnostic (logs/)
+./lucky-terminal rollback [--list] [<fichier>]            # restaure une sauvegarde
 ./lucky-terminal theme list|set|preview                   # gère les thèmes
 ./lucky-terminal bundle [options...]                       # génère les archives
 ./lucky-terminal version                                   # affiche la version
