@@ -130,9 +130,12 @@ if (-not (Test-Path -LiteralPath $commonPath)) {
     $expectedFunctions = @(
         'Invoke-Die',
         'Assert-Windows',
+        'Assert-PowerShellVersion',
         'Confirm-Step',
         'Ensure-Dir',
-        'Test-IsWindowsHost'
+        'Test-IsWindowsHost',
+        'Get-PowerShellVersion',
+        'Test-PowerShellVersionSupported'
     )
     foreach ($fn in $expectedFunctions) {
         Invoke-Test -Label "function exists: $fn" -Body {
@@ -147,7 +150,8 @@ if (-not (Test-Path -LiteralPath $commonPath)) {
         'Lucky_Exit_Usage',
         'Lucky_Exit_Cancelled',
         'Lucky_Exit_UnsupportedOS',
-        'Lucky_Exit_MissingFile'
+        'Lucky_Exit_MissingFile',
+        'Lucky_MinPowerShellVersion'
     )
     foreach ($v in $expectedVars) {
         Invoke-Test -Label "variable exists: `$Script:$v" -Body {

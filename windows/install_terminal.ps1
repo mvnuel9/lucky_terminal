@@ -22,6 +22,7 @@ if ([string]::IsNullOrWhiteSpace($scriptDir)) {
 . (Join-Path $scriptDir "_common.ps1")
 
 Assert-Windows
+Assert-PowerShellVersion
 
 function Initialize-ModuleInstall {
     # Needed for many PS 5.1 environments that default to TLS 1.0/1.1.

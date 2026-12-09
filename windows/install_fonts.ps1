@@ -16,6 +16,7 @@ if ([string]::IsNullOrWhiteSpace($scriptDir)) {
 . (Join-Path $scriptDir "_common.ps1")
 
 Assert-Windows
+Assert-PowerShellVersion
 
 function Test-RobotoMonoNerdFontInstalled {
     <#

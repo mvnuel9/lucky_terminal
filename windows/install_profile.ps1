@@ -13,6 +13,7 @@ if ([string]::IsNullOrWhiteSpace($scriptDir)) {
 . (Join-Path $scriptDir "_common.ps1")
 
 Assert-Windows
+Assert-PowerShellVersion
 
 $configsDir = Join-Path -Path $scriptDir -ChildPath "configs"
 

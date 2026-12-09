@@ -37,6 +37,7 @@ Symptômes les plus courants et leur correction express. Si rien ne marche, lanc
 | `Profil source introuvable: ...\Microsoft.PowerShell_profile.ps1` (exit `21`)             | Tu lances depuis l'extérieur du dépôt, ou le clone est partiel.                         | Vérifie que `windows\configs\Microsoft.PowerShell_profile.ps1` existe. Lance depuis la racine du dépôt cloné.                                             |
 | Les **glyphes** du prompt apparaissent comme des carrés ☐ ou des `?`                      | Windows Terminal n'utilise pas de Nerd Font.                                            | `settings.json` → profil PowerShell → `"font": { "face": "RobotoMono Nerd Font" }`. Réinstaller la police via `install_fonts.ps1` si besoin.              |
 | `Ce script est prevu pour Windows` (exit `20`)                                            | Tu as lancé un `.ps1` du dossier `windows/` sur PowerShell Core macOS/Linux.            | Les scripts `windows/` sont **Windows uniquement**. Sur macOS/Linux, utilise les scripts Bash de leur dossier respectif.                                  |
+| `PowerShell 5.x detecte. Lucky Terminal requiert PowerShell Core 7.0+` (exit `20`)        | Tu lances l'installation depuis **Windows PowerShell 5.1** (Desktop).                   | Installe **PowerShell 7+** (`winget install Microsoft.PowerShell`) et relance via `pwsh` : `pwsh -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1`. |
 
 ### Désinstallation / repartir de zéro
 
@@ -163,7 +164,7 @@ Move-Item "$($PROFILE.CurrentUserCurrentHost).bak.mvnuel.20260101-103045" $PROFI
 | -------------------------------- | ---------------- | -------------------- | ----------------------------------------- |
 | **Bash** (Linux/macOS)           | 4.0              | 5.1+                 | `bash --version` (sur macOS, Bash 3.2 livré par défaut **ne suffit pas** ; les scripts s'exécutent via `#!/usr/bin/env bash`, donc Homebrew Bash ou Apple Bash 5+ via update suffit). |
 | **Zsh** (Linux/macOS, runtime)   | 5.0              | 5.8+                 | `zsh --version`                           |
-| **PowerShell** (Windows)         | 5.1 (Desktop)    | 7.4+ (Core)          | `$PSVersionTable.PSVersion`               |
+| **PowerShell** (Windows)         | 7.0 (Core, requis pour installer) | 7.4+ (Core)          | `$PSVersionTable.PSVersion`               |
 | **Python** (macOS, plistlib)     | 3.6              | 3.10+                | `python3 --version` (optionnel — macOS uniquement, pour l'import auto Terminal.app). |
 | **Python** (Linux, `powerline-status` via pipx) | 3.8 | 3.10+              | `python3 --version`                       |
 
@@ -173,7 +174,7 @@ Move-Item "$($PROFILE.CurrentUserCurrentHost).bak.mvnuel.20260101-103045" $PROFI
 | ------- | ------------------------------- | -------------------------------------------------------------------------------------- |
 | Linux   | `apt-get`, `git`, `curl`, `vim` | `zsh`, `git-core`, Oh My Zsh, plug-ins zsh, `powerline-status` (pipx), `dconf-cli`, polices. |
 | macOS   | **Homebrew**, `git`             | `zsh`, `pipx`, `python`, `coreutils`, Oh My Zsh, plug-ins zsh, `powerline-status`, polices. |
-| Windows | **winget** (App Installer), PowerShell 5.1+ | Oh My Posh (winget), `Terminal-Icons`, `z`, `PSReadLine` (PowerShell Gallery), polices Nerd Font. |
+| Windows | **winget** (App Installer), PowerShell 7.0+ | Oh My Posh (winget), `Terminal-Icons`, `z`, `PSReadLine` (PowerShell Gallery), polices Nerd Font. |
 
 ### Outils de développement (CI / contributeurs)
 

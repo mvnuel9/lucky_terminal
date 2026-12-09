@@ -17,6 +17,10 @@ $Script:Lucky_Exit_Cancelled = 10
 $Script:Lucky_Exit_UnsupportedOS = 20
 $Script:Lucky_Exit_MissingFile = 21
 
+# Version PowerShell minimale requise pour l'installation (PowerShell Core).
+# Windows PowerShell 5.1 (Desktop) n'est plus supporté pour installer.
+$Script:Lucky_MinPowerShellVersion = [version]'7.0'
+
 function Invoke-Die {
     [CmdletBinding()]
     param(
@@ -32,6 +36,23 @@ function Assert-Windows {
     if (-not (Test-IsWindowsHost)) {
         Invoke-Die 'Ce script est prevu pour Windows.' -ExitCode $Script:Lucky_Exit_UnsupportedOS
     }
+}
+
+function Get-PowerShellVersion {
+    return $PSVersionTable.PSVersion
+}
+
+function Test-PowerShellVersionSupported {
+    $v = Get-PowerShellVersion
+    return ($null -ne $v) -and ($v -ge $Script:Lucky_MinPowerShellVersion)
+}
+
+function Assert-PowerShellVersion {
+    if (Test-PowerShellVersionSupported) {
+        Write-Host "    PowerShell $($PSVersionTable.PSVersion) detecte (>= $($Script:Lucky_MinPowerShellVersion))."
+        return
+    }
+    Invoke-Die "PowerShell $($PSVersionTable.PSVersion) detecte. Lucky Terminal requiert PowerShell Core $($Script:Lucky_MinPowerShellVersion)+ pour l'installation (https://aka.ms/powershell)." -ExitCode $Script:Lucky_Exit_UnsupportedOS
 }
 
 function Confirm-Step {

@@ -24,7 +24,7 @@ script selon ton OS, et retrouve un environnement cohérent.
 
 - **Linux** : Ubuntu/Debian, `git`, GNOME Terminal recommandé.
 - **macOS** : [Homebrew](https://brew.sh), Terminal.app ou iTerm2.
-- **Windows** : PowerShell 5.1+ (ou 7+), connexion Internet.
+- **Windows** : PowerShell 7.0+ (Core), connexion Internet.
 
 ---
 

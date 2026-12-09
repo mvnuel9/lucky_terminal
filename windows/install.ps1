@@ -17,6 +17,7 @@ if ([string]::IsNullOrWhiteSpace($scriptDir)) {
 . (Join-Path $scriptDir "_common.ps1")
 
 Assert-Windows
+Assert-PowerShellVersion
 
 $fontsScript = Join-Path $scriptDir "install_fonts.ps1"
 $terminalScript = Join-Path $scriptDir "install_terminal.ps1"

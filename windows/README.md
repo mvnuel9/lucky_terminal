@@ -52,7 +52,7 @@ Le fichier **`_common.ps1`** contient des helpers partagés (`Confirm-Step`, `En
 
 ## 📌 Prérequis
 
-- **PowerShell** 5.1 ou de préférence **7+**
+- **PowerShell** 7.0+ (**PowerShell Core** requis pour installer ; Windows PowerShell 5.1 n'est plus supporté)
 - Politique d’exécution qui permet de lancer les scripts utilisateur (souvent `RemoteSigned` en local)
 - **Internet** pour winget / modules / téléchargements
 - **Police Nerd Font** : le dépôt fournit **RobotoMono** sous `fonts/RobotoMono/` ; tu peux aussi passer un dossier contenant les `.ttf` à l’installation (voir ci-dessous)
