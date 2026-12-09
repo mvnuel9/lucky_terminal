@@ -5,7 +5,11 @@ param(
     [switch]$ForcePSReadLineUpdate,
     # Version d'Oh My Posh a installer via winget. Vide = derniere.
     # Ex. "19.33.0". Surchargeable via $env:OHMYPOSH_VERSION.
-    [string]$OhMyPoshVersion = ""
+    [string]$OhMyPoshVersion = "",
+    # Affiche uniquement le plan d'execution sans rien modifier.
+    [switch]$DryRun,
+    # Affiche l'aide et quitte.
+    [switch]$Help
 )
 
 if (-not $OhMyPoshVersion) {
@@ -20,8 +24,21 @@ if ([string]::IsNullOrWhiteSpace($scriptDir)) {
 }
 # Chargement des fonctions utilitaires communes
 . (Join-Path $scriptDir "_common.ps1")
+$Script:Lucky_DryRun = $DryRun
+
+if ($Help) {
+    Write-Host "Usage :"
+    Write-Host "  powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install_terminal.ps1 [-Yes] [-DryRun]"
+    Write-Host "  Options : -Yes  -ForcePSReadLineUpdate  -OhMyPoshVersion <version>  -DryRun  -Help"
+    exit 0
+}
 
 Assert-Windows
+Assert-PowerShellVersion -Yes:$Yes
+
+if ($DryRun) {
+    Write-Host "[dry-run] Mode simulation : aucune modification ne sera effectuee."
+}
 
 function Initialize-ModuleInstall {
     # Needed for many PS 5.1 environments that default to TLS 1.0/1.1.
@@ -92,11 +109,15 @@ function Get-PSReadLineBestInstalledVersion {
 }
 
 Write-Host "==> Oh My Posh (executable ; le module PowerShell est deprecie)..."
-Remove-LegacyOhMyPoshModule
-Install-OhMyPoshExecutable
+Invoke-LuckyAction -Message "Nettoyage ancien module + installation binaire Oh My Posh" -Action {
+    Remove-LegacyOhMyPoshModule
+    Install-OhMyPoshExecutable
+}
 
 Write-Host "==> Installation des modules PowerShell (CurrentUser)..."
-Initialize-ModuleInstall
+Invoke-LuckyAction -Message "Initialisation NuGet + PSGallery" -Action {
+    Initialize-ModuleInstall
+}
 
 $minPSReadLine = [version]"2.1.0"
 $psReadLineInstalled = Get-PSReadLineBestInstalledVersion
@@ -108,16 +129,18 @@ $requiredModules = @(
 $script:PSReadLinePossiblyLocked = $false
 foreach ($moduleName in $requiredModules) {
     Write-Host "    - $moduleName"
-    try {
-        $warnBuf = @()
-        Install-Module -Name $moduleName -Scope CurrentUser -Force -AllowClobber -ErrorAction Stop `
-            -WarningVariable +warnBuf -WarningAction SilentlyContinue
-        foreach ($w in $warnBuf) {
-            $msg = if ($w -is [System.Management.Automation.WarningRecord]) { $w.Message } else { "$w" }
-            Write-Warning $msg
+    Invoke-LuckyAction -Message "Install-Module $moduleName (CurrentUser)" -Action {
+        try {
+            $warnBuf = @()
+            Install-Module -Name $moduleName -Scope CurrentUser -Force -AllowClobber -ErrorAction Stop `
+                -WarningVariable +warnBuf -WarningAction SilentlyContinue
+            foreach ($w in $warnBuf) {
+                $msg = if ($w -is [System.Management.Automation.WarningRecord]) { $w.Message } else { "$w" }
+                Write-Warning $msg
+            }
+        } catch {
+            Write-Warning "Echec installation module '$moduleName': $($_.Exception.Message)"
         }
-    } catch {
-        Write-Warning "Echec installation module '$moduleName': $($_.Exception.Message)"
     }
 }
 
@@ -138,20 +161,22 @@ if ($ForcePSReadLineUpdate) {
 }
 
 if ($shouldInstallPSReadLine) {
-    try {
-        $warnBuf = @()
-        Install-Module -Name "PSReadLine" -Scope CurrentUser -Force -AllowClobber -ErrorAction Stop `
-            -WarningVariable +warnBuf -WarningAction SilentlyContinue
-        foreach ($w in $warnBuf) {
-            $msg = if ($w -is [System.Management.Automation.WarningRecord]) { $w.Message } else { "$w" }
-            Write-Warning $msg
-            if ($msg -match "(?i)(utilis|in use|fermez|close|retent|retry|locked)") {
-                $script:PSReadLinePossiblyLocked = $true
+    Invoke-LuckyAction -Message "Install-Module PSReadLine (CurrentUser)" -Action {
+        try {
+            $warnBuf = @()
+            Install-Module -Name "PSReadLine" -Scope CurrentUser -Force -AllowClobber -ErrorAction Stop `
+                -WarningVariable +warnBuf -WarningAction SilentlyContinue
+            foreach ($w in $warnBuf) {
+                $msg = if ($w -is [System.Management.Automation.WarningRecord]) { $w.Message } else { "$w" }
+                Write-Warning $msg
+                if ($msg -match "(?i)(utilis|in use|fermez|close|retent|retry|locked)") {
+                    $script:PSReadLinePossiblyLocked = $true
+                }
             }
+        } catch {
+            Write-Warning "Echec installation module 'PSReadLine': $($_.Exception.Message)"
+            $script:PSReadLinePossiblyLocked = $true
         }
-    } catch {
-        Write-Warning "Echec installation module 'PSReadLine': $($_.Exception.Message)"
-        $script:PSReadLinePossiblyLocked = $true
     }
 }
 

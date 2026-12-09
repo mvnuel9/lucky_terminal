@@ -37,6 +37,7 @@ Symptômes les plus courants et leur correction express. Si rien ne marche, lanc
 | `Profil source introuvable: ...\Microsoft.PowerShell_profile.ps1` (exit `21`)             | Tu lances depuis l'extérieur du dépôt, ou le clone est partiel.                         | Vérifie que `windows\configs\Microsoft.PowerShell_profile.ps1` existe. Lance depuis la racine du dépôt cloné.                                             |
 | Les **glyphes** du prompt apparaissent comme des carrés ☐ ou des `?`                      | Windows Terminal n'utilise pas de Nerd Font.                                            | `settings.json` → profil PowerShell → `"font": { "face": "RobotoMono Nerd Font" }`. Réinstaller la police via `install_fonts.ps1` si besoin.              |
 | `Ce script est prevu pour Windows` (exit `20`)                                            | Tu as lancé un `.ps1` du dossier `windows/` sur PowerShell Core macOS/Linux.            | Les scripts `windows/` sont **Windows uniquement**. Sur macOS/Linux, utilise les scripts Bash de leur dossier respectif.                                  |
+| `PowerShell 5.x detecte. Lucky Terminal requiert PowerShell Core 7.0+` (exit `20`)        | Tu lances l'installation depuis **Windows PowerShell 5.1** (Desktop).                   | Le script **propose d'installer PowerShell 7 via winget** (auto en `-Yes`). Sinon : `winget install Microsoft.PowerShell` puis relance via `pwsh -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1`. |
 
 ### Désinstallation / repartir de zéro
 
@@ -63,6 +64,118 @@ Tous les scripts utilisent les mêmes codes pour faciliter le debug en CI / supe
 | `10` | `LUCKY_EXIT_CANCELLED` / `$Script:Lucky_Exit_Cancelled`             | Refus utilisateur (réponse `n` à un `--confirm`). |
 | `20` | `LUCKY_EXIT_UNSUPPORTED_OS` / `$Script:Lucky_Exit_UnsupportedOS`    | Plateforme inattendue.                            |
 | `21` | `LUCKY_EXIT_MISSING_FILE` / `$Script:Lucky_Exit_MissingFile`        | Fichier requis du dépôt absent.                   |
+
+---
+
+## 🧩 CLI unifiée `lucky-terminal` (v1.2.0)
+
+Un point d'entrée racine `./lucky-terminal` regroupe les opérations courantes
+sans remplacer les scripts historiques (qui restent fonctionnels).
+
+### Commandes
+
+| Commande                                | Effet                                                                 |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| `./lucky-terminal install [options]`    | Installe pour l'OS auto-détecté (Linux → `linux/install.sh`, macOS → `macos/install.sh`). |
+| `./lucky-terminal uninstall [options]`  | Désinstalle pour l'OS auto-détecté (`linux/uninstall.sh`, `macos/uninstall.sh`). |
+| `./lucky-terminal doctor`               | Diagnostique l'installation (`scripts/doctor.sh`).                    |
+| `./lucky-terminal report`               | Rapport de diagnostic écrit dans `logs/doctor-<timestamp>.log`.       |
+| `./lucky-terminal rollback [--list] [<fichier>]` | Restaure la sauvegarde `.bak.mvnuel-*` la plus récente.      |
+| `./lucky-terminal theme list\|set\|preview` | Gère les thèmes interchangeables (`themes/`).                      |
+| `./lucky-terminal bundle [options]`     | Génère les archives de distribution (`scripts/bundle.sh`).            |
+| `./lucky-terminal version`              | Affiche la version (fichier `version` ou tag git).                    |
+| `./lucky-terminal help`                 | Affiche l'aide.                                                       |
+
+### Options transmises
+
+Les options `--yes`, `--dry-run` et `--verbose` sont transmises telles quelles au
+script sous-jacent. Pour `bundle`, les options sont celles de `scripts/bundle.sh`
+(`--os`, `--version`, `--out-dir`, `--dry-run`, …).
+
+### `doctor` (diagnostic)
+
+`./lucky-terminal doctor` vérifie l'état final de l'installation et affiche un
+résumé `[OK]` / `[WARN]` / `[ERROR]` par élément :
+
+- shell (`zsh` + shell de connexion par défaut),
+- Oh My Zsh et ses plug-ins (`zsh-syntax-highlighting`, `zsh-autosuggestions`),
+- thème `mvnuel-agnoster`, `~/.zshrc`, `~/.dircolors`,
+- `powerline-status` (pipx), polices Powerline, config Vim,
+- profil de terminal (GNOME Terminal via `dconf` sur Linux, Terminal.app sur macOS).
+
+Sortie : `0` si aucun échec (les avertissements ne font pas échouer), `1` sinon.
+
+**Windows** dispose de son propre doctor :
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\windows\doctor.ps1
+```
+
+Il vérifie : version PowerShell (7.0+), binaire Oh My Posh, modules
+(`Terminal-Icons`, `z`, `PSReadLine`), profil PowerShell, thème `mvnuel.omp.json`,
+police RobotoMono Nerd Font et profil Windows Terminal.
+
+### `theme` (thèmes interchangeables)
+
+Les variantes de thème vivent dans [`themes/`](../themes/) (`automnale`, `ocean`,
+`foret`). Chaque thème fournit un `.zsh-theme` (Zsh) et un `.omp.json` (Oh My Posh).
+
+```bash
+./lucky-terminal theme list              # liste les thèmes + thème actif
+./lucky-terminal theme preview ocean     # affiche la palette d'un thème
+./lucky-terminal theme set ocean         # active un thème (Zsh)
+./lucky-terminal theme set ocean --dry-run  # prévisualise sans modifier
+```
+
+`theme set` copie le `.zsh-theme` dans `~/.oh-my-zsh/themes/` et met à jour
+`ZSH_THEME` dans `~/.zshrc` (avec sauvegarde `.bak.mvnuel-*`). L'activation
+automatique côté Windows/Oh My Posh arrivera avec le point d'entrée PowerShell.
+
+### Personnalisation via variables
+
+Choisir le thème **dès l'installation** :
+
+```bash
+LUCKY_THEME=ocean ./lucky-terminal install --yes
+# ou directement :
+LUCKY_THEME=ocean ./linux/install_profile.sh --yes
+```
+
+`LUCKY_THEME` accepte n'importe quel dossier de `themes/` (`automnale`, `ocean`,
+`foret`). Vide = thème par défaut (`mvnuel-agnoster`).
+
+### `rollback` et `report` (observabilité)
+
+```bash
+./lucky-terminal rollback --list          # liste les sauvegardes .bak.mvnuel-*
+./lucky-terminal rollback ~/.zshrc        # restaure la sauvegarde la plus récente
+./lucky-terminal report                   # diagnostic + copie dans logs/doctor-<ts>.log
+```
+
+`rollback` restaure la sauvegarde `.bak.mvnuel-*` la plus récente du fichier
+donné, en conservant d'abord l'état courant (`*.before-rollback-<ts>`).
+`report` équivaut à `doctor --report`.
+
+### Plateformes
+
+- **Linux / macOS** : gérés.
+- **Windows** : pas encore couvert par ce point d'entrée (couche PowerShell prévue
+  dans une case suivante). Sortie en `LUCKY_EXIT_UNSUPPORTED_OS` (20) avec un
+  message pointant vers `windows/*.ps1`.
+
+> Les scripts `windows/*.ps1` acceptent désormais les options communes `-Yes`,
+> `-DryRun` et `-Help` (voir `windows/README.md`), en attendant le point d'entrée
+> PowerShell unifié.
+
+### Exemples
+
+```bash
+./lucky-terminal install --dry-run --yes   # prévisualise l'installation
+./lucky-terminal uninstall --yes           # désinstallation non interactive
+./lucky-terminal doctor                    # vérifie l'état final
+./lucky-terminal bundle --os linux         # bundle Linux uniquement
+./lucky-terminal version
+```
 
 ---
 
@@ -163,7 +276,7 @@ Move-Item "$($PROFILE.CurrentUserCurrentHost).bak.mvnuel.20260101-103045" $PROFI
 | -------------------------------- | ---------------- | -------------------- | ----------------------------------------- |
 | **Bash** (Linux/macOS)           | 4.0              | 5.1+                 | `bash --version` (sur macOS, Bash 3.2 livré par défaut **ne suffit pas** ; les scripts s'exécutent via `#!/usr/bin/env bash`, donc Homebrew Bash ou Apple Bash 5+ via update suffit). |
 | **Zsh** (Linux/macOS, runtime)   | 5.0              | 5.8+                 | `zsh --version`                           |
-| **PowerShell** (Windows)         | 5.1 (Desktop)    | 7.4+ (Core)          | `$PSVersionTable.PSVersion`               |
+| **PowerShell** (Windows)         | 7.0 (Core, requis pour installer) | 7.4+ (Core)          | `$PSVersionTable.PSVersion`               |
 | **Python** (macOS, plistlib)     | 3.6              | 3.10+                | `python3 --version` (optionnel — macOS uniquement, pour l'import auto Terminal.app). |
 | **Python** (Linux, `powerline-status` via pipx) | 3.8 | 3.10+              | `python3 --version`                       |
 
@@ -173,7 +286,7 @@ Move-Item "$($PROFILE.CurrentUserCurrentHost).bak.mvnuel.20260101-103045" $PROFI
 | ------- | ------------------------------- | -------------------------------------------------------------------------------------- |
 | Linux   | `apt-get`, `git`, `curl`, `vim` | `zsh`, `git-core`, Oh My Zsh, plug-ins zsh, `powerline-status` (pipx), `dconf-cli`, polices. |
 | macOS   | **Homebrew**, `git`             | `zsh`, `pipx`, `python`, `coreutils`, Oh My Zsh, plug-ins zsh, `powerline-status`, polices. |
-| Windows | **winget** (App Installer), PowerShell 5.1+ | Oh My Posh (winget), `Terminal-Icons`, `z`, `PSReadLine` (PowerShell Gallery), polices Nerd Font. |
+| Windows | **winget** (App Installer), PowerShell 7.0+ | Oh My Posh (winget), `Terminal-Icons`, `z`, `PSReadLine` (PowerShell Gallery), polices Nerd Font. |
 
 ### Outils de développement (CI / contributeurs)
 

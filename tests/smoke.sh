@@ -99,17 +99,17 @@ rel_path() {
   esac
 }
 
-# --- 1) Syntax check sur tous les *.sh versionnés ----------------------------
+# --- 1) Syntax check sur tous les *.sh versionnés (+ lucky-terminal) --------
 log_info "[1/3] bash -n sur les scripts *.sh..."
 SH_FILES=()
 if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse >/dev/null 2>&1; then
   while IFS= read -r line; do
     [[ -n "$line" ]] && SH_FILES+=("$REPO_ROOT/$line")
-  done < <(git -C "$REPO_ROOT" ls-files '*.sh')
+  done < <(git -C "$REPO_ROOT" ls-files '*.sh' 'lucky-terminal')
 else
   while IFS= read -r line; do
     [[ -n "$line" ]] && SH_FILES+=("$line")
-  done < <(find "$REPO_ROOT" -type f -name '*.sh' -not -path '*/.git/*')
+  done < <(find "$REPO_ROOT" -type f \( -name '*.sh' -o -name 'lucky-terminal' \) -not -path '*/.git/*')
 fi
 
 if [[ ${#SH_FILES[@]} -eq 0 ]]; then
@@ -123,7 +123,7 @@ fi
 # --- 2) --help exit 0 --------------------------------------------------------
 log_info "[2/3] --help sur les scripts utilisateur..."
 
-HELP_TARGETS_COMMON=("scripts/lint.sh" "scripts/bundle.sh" "scripts/release.sh")
+HELP_TARGETS_COMMON=("lucky-terminal" "scripts/lint.sh" "scripts/bundle.sh" "scripts/release.sh" "scripts/doctor.sh" "scripts/rollback.sh")
 
 case "$TARGET_OS" in
   linux)

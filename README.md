@@ -24,7 +24,7 @@ script selon ton OS, et retrouve un environnement cohérent.
 
 - **Linux** : Ubuntu/Debian, `git`, GNOME Terminal recommandé.
 - **macOS** : [Homebrew](https://brew.sh), Terminal.app ou iTerm2.
-- **Windows** : PowerShell 5.1+ (ou 7+), connexion Internet.
+- **Windows** : PowerShell 7.0+ (Core), connexion Internet.
 
 ---
 
@@ -62,6 +62,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\uninstall.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 -Yes -WithHistory
 ```
+
+---
+
+## 🧩 CLI unifiée (Linux / macOS)
+
+À partir de la v1.2.0, une commande unique regroupe les opérations courantes :
+
+```bash
+./lucky-terminal install [--yes] [--dry-run] [--verbose]   # installe (OS auto-détecté)
+./lucky-terminal uninstall [--yes] [--dry-run] [--verbose] # désinstalle
+./lucky-terminal doctor                                   # diagnostique l'installation
+./lucky-terminal report                                   # rapport de diagnostic (logs/)
+./lucky-terminal rollback [--list] [<fichier>]            # restaure une sauvegarde
+./lucky-terminal theme list|set|preview                   # gère les thèmes
+./lucky-terminal bundle [options...]                       # génère les archives
+./lucky-terminal version                                   # affiche la version
+./lucky-terminal help                                      # aide
+```
+
+Les scripts historiques (`linux/install.sh`, etc.) restent utilisables directement.
+Windows est en cours d'ajout (utiliser `windows/*.ps1` en attendant).
 
 ---
 
