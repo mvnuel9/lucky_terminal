@@ -105,9 +105,13 @@ theme_preview() {
   [[ -f "$zsh_file" ]] || die "Thème inconnu : '$name'." "$LUCKY_EXIT_MISSING_FILE"
   log_info "Thème : $name"
   log_info "Palette :"
-  local colors
+  local colors color
   colors="$(grep -oE '#[0-9a-fA-F]{6}' "$zsh_file" 2>/dev/null | tr '[:lower:]' '[:upper:]' | sort -u)"
-  printf '  %s\n' $colors
+  while IFS= read -r color; do
+    if [[ -n "$color" ]]; then
+      printf '  %s\n' "$color"
+    fi
+  done <<<"$colors"
   [[ -f "$omp_file" ]] && log_info "(variante Oh My Posh disponible : $omp_file)"
 }
 
