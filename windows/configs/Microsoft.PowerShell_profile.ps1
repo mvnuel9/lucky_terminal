@@ -68,3 +68,37 @@ if ($__mvnuelProfileDir) {
         . $__functions
     }
 }
+
+# --- Lucky Terminal : notification de mise à jour (1x/jour, désactivable) ---
+if ($env:LUCKY_UPDATE_CHECK -ne "0") {
+    $__luckyMarker = Join-Path -Path $HOME -ChildPath ".config\mvnuel\version"
+    if (Test-Path -LiteralPath $__luckyMarker) {
+        $__luckyStamp = Join-Path -Path $HOME -ChildPath ".config\mvnuel\last-update-check"
+        $__luckyNow = [DateTimeOffset]::Now.ToUnixTimeSeconds()
+        $__luckyLast = 0
+        if (Test-Path -LiteralPath $__luckyStamp) {
+            $__luckyRaw = (Get-Content -LiteralPath $__luckyStamp -Raw).Trim()
+            if ($__luckyRaw -match '^\d+$') {
+                $__luckyLast = [int64]$__luckyRaw
+            }
+        }
+        if (($__luckyNow - $__luckyLast) -ge 86400) {
+            $__luckyInstalled = (Get-Content -LiteralPath $__luckyMarker -Raw).Trim()
+            $__luckyLatest = $null
+            try {
+                $__luckyRelease = Invoke-RestMethod -Uri "https://api.github.com/repos/mvnuel9/lucky_terminal/releases/latest" -Headers @{ "User-Agent" = "lucky-terminal" } -TimeoutSec 3
+                $__luckyLatest = ([string]$__luckyRelease.tag_name).TrimStart("v")
+            } catch {
+                # Réseau indisponible ou API injoignable : on ignore silencieusement.
+                $null = $_.Exception.Message
+            }
+            New-Item -ItemType Directory -Path (Split-Path -Parent -Path $__luckyStamp) -Force | Out-Null
+            Set-Content -LiteralPath $__luckyStamp -Value $__luckyNow -NoNewline
+            if ($__luckyInstalled -and $__luckyLatest -and ($__luckyInstalled -ne $__luckyLatest)) {
+                Write-Host ""
+                Write-Host "[Lucky Terminal] Mise à jour disponible : $__luckyInstalled -> $__luckyLatest" -ForegroundColor Cyan
+                Write-Host "                 Lancez : lucky-terminal.ps1 update" -ForegroundColor Cyan
+            }
+        }
+    }
+}

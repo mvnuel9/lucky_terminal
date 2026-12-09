@@ -174,6 +174,19 @@ Deux chemins selon l'installation :
 Windows : `pwsh -File .\lucky-terminal.ps1 update [check]` (même logique,
 via `install_profile.ps1`).
 
+#### Notification automatique de mise à jour
+
+Dès qu'une version est installée (via `install` ou `update`), elle est
+enregistrée dans `~/.config/mvnuel/version`. Au démarrage du shell
+(`.zshrc` sur Linux/macOS, profil PowerShell sur Windows), une vérification
+légère est effectuée **une fois par jour** : si une version plus récente est
+publiée sur GitHub, un message propose de lancer `lucky-terminal update`.
+
+- **Désactivation** : `export LUCKY_UPDATE_CHECK=0` (zsh) ou
+  `$env:LUCKY_UPDATE_CHECK = "0"` (PowerShell) dans votre config.
+- La vérification interroge l'API GitHub Releases (timeout 2–3 s) et n'envoie
+  aucune donnée ; en cas d'absence de réseau, elle reste silencieuse.
+
 ### Plateformes
 
 - **Linux / macOS** : gérés par `./lucky-terminal` (Bash).

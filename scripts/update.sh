@@ -106,6 +106,7 @@ if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse >/dev/null 2>
   PROFILE_ARGS=("--yes")
   [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]] && PROFILE_ARGS+=("--dry-run")
   bash "${REPO_ROOT}/${OS_NAME}/install_profile.sh" "${PROFILE_ARGS[@]}"
+  lucky_write_version_marker "$LATEST"
   echo ""
   log_ok "Mise à jour terminée ($LATEST)."
   exit "$LUCKY_EXIT_OK"
@@ -138,9 +139,7 @@ tar -xzf "$tmp_dir/$bundle" -C "$tmp_dir"
 log_info "Ré-application des configs (install_profile)..."
 bash "$tmp_dir/$prefix/${OS_NAME}/install_profile.sh" --yes
 
-mkdir -p "$HOME/.config/mvnuel"
-printf '%s\n' "$LATEST" >"$HOME/.config/mvnuel/version"
-log_info "Version installée enregistrée : $HOME/.config/mvnuel/version"
+lucky_write_version_marker "$LATEST"
 
 echo ""
 log_ok "Mise à jour terminée ($LATEST)."

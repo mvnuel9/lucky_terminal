@@ -86,6 +86,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 
 
 Les scripts historiques (`linux/install.sh`, etc.) restent utilisables directement.
 
+💡 **Mise à jour automatique** : à chaque ouverture de terminal, Lucky Terminal
+vérifie (une fois par jour) si une nouvelle version est disponible et vous
+propose `lucky-terminal update`. Désactivable via `LUCKY_UPDATE_CHECK=0`.
+
 **Windows** (`./lucky-terminal.ps1`) :
 
 ```powershell
