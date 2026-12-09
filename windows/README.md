@@ -65,7 +65,18 @@ Le fichier **`_common.ps1`** contient des helpers partagés (`Confirm-Step`, `En
 
 ## ⌨️ Commandes
 
-**Installation one-click** (depuis la racine du dépôt, dans PowerShell ou en invoquant `powershell` / `pwsh`) :
+**Point d'entrée unifié** (depuis la racine du dépôt) :
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 install -Yes
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 doctor
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 theme set ocean
+```
+
+Sous-commandes : `install`, `uninstall`, `doctor`, `theme list|set|preview`,
+`bundle` (via bash), `version`, `help`.
+
+**Installation one-click** (script direct, dans PowerShell ou en invoquant `powershell` / `pwsh`) :
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1

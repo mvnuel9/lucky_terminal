@@ -65,9 +65,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 
 
 ---
 
-## 🧩 CLI unifiée (Linux / macOS)
+## 🧩 CLI unifiée
 
-À partir de la v1.2.0, une commande unique regroupe les opérations courantes :
+À partir de la v1.2.0, une commande unique regroupe les opérations courantes.
+
+**Linux / macOS** (`./lucky-terminal`) :
 
 ```bash
 ./lucky-terminal install [--yes] [--dry-run] [--verbose]   # installe (OS auto-détecté)
@@ -82,7 +84,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 
 ```
 
 Les scripts historiques (`linux/install.sh`, etc.) restent utilisables directement.
-Windows est en cours d'ajout (utiliser `windows/*.ps1` en attendant).
+
+**Windows** (`./lucky-terminal.ps1`) :
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 install [-Yes] [-DryRun]
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 doctor
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 theme set ocean
+```
 
 ---
 

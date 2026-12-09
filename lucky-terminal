@@ -17,8 +17,8 @@
 # (linux/ ou macos/). Les scripts historiques restent utilisables directement :
 # ce point d'entrée est une couche par-dessus, pas un remplacement.
 #
-# Windows n'est pas encore couvert ici (couche PowerShell prévue dans une case
-# suivante de la v1.2.0) : utiliser directement windows/*.ps1.
+# Windows n'est pas couvert par ce point d'entrée Bash : utiliser
+# lucky-terminal.ps1 (PowerShell) à la place.
 #
 set -euo pipefail
 
@@ -41,7 +41,7 @@ Usage :
   ./lucky-terminal version                                     Affiche la version
   ./lucky-terminal help                                        Affiche cette aide
 
-Plateformes : Linux et macOS (Windows à venir — utiliser windows/*.ps1 directement).
+Plateformes : Linux et macOS. Windows : utiliser lucky-terminal.ps1 (PowerShell).
 EOF
 }
 
@@ -164,9 +164,9 @@ case "$CMD" in
         ;;
       *)
         log_error "Plateforme non supportée (lucky_os = '${OS_NAME}')."
-        log_info "Windows n'est pas encore couvert par ce point d'entrée."
-        log_info "Utilisez les scripts PowerShell :"
-        log_info "  powershell -NoProfile -ExecutionPolicy Bypass -File windows/${CMD}.ps1"
+        log_info "Windows n'est pas couvert par ce point d'entrée Bash."
+        log_info "Utilisez le point d'entrée PowerShell :"
+        log_info "  pwsh -NoProfile -ExecutionPolicy Bypass -File lucky-terminal.ps1 ${CMD}"
         exit "$LUCKY_EXIT_UNSUPPORTED_OS"
         ;;
     esac
