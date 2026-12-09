@@ -158,14 +158,10 @@ donné, en conservant d'abord l'état courant (`*.before-rollback-<ts>`).
 
 ### Plateformes
 
-- **Linux / macOS** : gérés.
-- **Windows** : pas encore couvert par ce point d'entrée (couche PowerShell prévue
-  dans une case suivante). Sortie en `LUCKY_EXIT_UNSUPPORTED_OS` (20) avec un
-  message pointant vers `windows/*.ps1`.
-
-> Les scripts `windows/*.ps1` acceptent désormais les options communes `-Yes`,
-> `-DryRun` et `-Help` (voir `windows/README.md`), en attendant le point d'entrée
-> PowerShell unifié.
+- **Linux / macOS** : gérés par `./lucky-terminal` (Bash).
+- **Windows** : géré par `./lucky-terminal.ps1` (PowerShell) — `install`,
+  `uninstall`, `doctor`, `theme`, `bundle` (via bash), `version`, `help`.
+  Les options communes `-Yes`, `-DryRun` et `-Help` sont acceptées.
 
 ### Exemples
 
