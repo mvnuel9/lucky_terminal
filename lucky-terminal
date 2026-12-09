@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+#
+# lucky-terminal — Point d'entrée unifié Lucky Terminal (Linux / macOS).
+#
+# Usage (depuis la racine du dépôt) :
+#   ./lucky-terminal install   [--yes] [--dry-run] [--verbose]
+#   ./lucky-terminal uninstall [--yes] [--dry-run] [--verbose]
+#   ./lucky-terminal bundle    [options...]   # voir scripts/bundle.sh --help
+#   ./lucky-terminal version                   # affiche la version
+#   ./lucky-terminal help                      # affiche cette aide
+#
+# `install` / `uninstall` détectent l'OS et délèguent au script de la plateforme
+# (linux/ ou macos/). Les scripts historiques restent utilisables directement :
+# ce point d'entrée est une couche par-dessus, pas un remplacement.
+#
+# Windows n'est pas encore couvert ici (couche PowerShell prévue dans une case
+# suivante de la v1.2.0) : utiliser directement windows/*.ps1.
+#
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/_common.sh
+. "${SCRIPT_DIR}/scripts/_common.sh"
+
+print_help() {
+  cat <<'EOF'
+Lucky Terminal — commande unifiée
+
+Usage :
+  ./lucky-terminal install   [--yes] [--dry-run] [--verbose]   Installe (OS auto-détecté)
+  ./lucky-terminal uninstall [--yes] [--dry-run] [--verbose]   Désinstalle (OS auto-détecté)
+  ./lucky-terminal bundle    [options...]                      Génère les archives (voir scripts/bundle.sh)
+  ./lucky-terminal version                                     Affiche la version
+  ./lucky-terminal help                                        Affiche cette aide
+
+Plateformes : Linux et macOS (Windows à venir — utiliser windows/*.ps1 directement).
+EOF
+}
+
+get_version() {
+  local v="unknown"
+  if [[ -f "${SCRIPT_DIR}/version" ]]; then
+    v="$(tr -d '[:space:]' <"${SCRIPT_DIR}/version")"
+  elif command -v git >/dev/null 2>&1 && git -C "${SCRIPT_DIR}" rev-parse >/dev/null 2>&1; then
+    v="$(git -C "${SCRIPT_DIR}" describe --tags --abbrev=0 2>/dev/null || true)"
+    v="${v#v}"
+  fi
+  printf '%s\n' "$v"
+}
+
+CMD="${1:-}"
+if [[ $# -gt 0 ]]; then
+  shift
+fi
+
+case "$CMD" in
+  install | uninstall)
+    OS_NAME="$(lucky_os)"
+    case "$OS_NAME" in
+      linux | macos)
+        bash "${SCRIPT_DIR}/${OS_NAME}/${CMD}.sh" "$@"
+        ;;
+      *)
+        log_error "Plateforme non supportée (lucky_os = '${OS_NAME}')."
+        log_info "Windows n'est pas encore couvert par ce point d'entrée."
+        log_info "Utilisez les scripts PowerShell :"
+        log_info "  powershell -NoProfile -ExecutionPolicy Bypass -File windows/${CMD}.ps1"
+        exit "$LUCKY_EXIT_UNSUPPORTED_OS"
+        ;;
+    esac
+    ;;
+  bundle)
+    bash "${SCRIPT_DIR}/scripts/bundle.sh" "$@"
+    ;;
+  version | --version | -V)
+    get_version
+    ;;
+  help | --help | -h | "")
+    print_help
+    ;;
+  *)
+    log_error "Sous-commande inconnue : $CMD"
+    echo ""
+    print_help
+    exit "$LUCKY_EXIT_USAGE"
+    ;;
+esac

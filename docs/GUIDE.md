@@ -67,6 +67,45 @@ Tous les scripts utilisent les mêmes codes pour faciliter le debug en CI / supe
 
 ---
 
+## 🧩 CLI unifiée `lucky-terminal` (v1.2.0)
+
+Un point d'entrée racine `./lucky-terminal` regroupe les opérations courantes
+sans remplacer les scripts historiques (qui restent fonctionnels).
+
+### Commandes
+
+| Commande                                | Effet                                                                 |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| `./lucky-terminal install [options]`    | Installe pour l'OS auto-détecté (Linux → `linux/install.sh`, macOS → `macos/install.sh`). |
+| `./lucky-terminal uninstall [options]`  | Désinstalle pour l'OS auto-détecté (`linux/uninstall.sh`, `macos/uninstall.sh`). |
+| `./lucky-terminal bundle [options]`     | Génère les archives de distribution (`scripts/bundle.sh`).            |
+| `./lucky-terminal version`              | Affiche la version (fichier `version` ou tag git).                    |
+| `./lucky-terminal help`                 | Affiche l'aide.                                                       |
+
+### Options transmises
+
+Les options `--yes`, `--dry-run` et `--verbose` sont transmises telles quelles au
+script sous-jacent. Pour `bundle`, les options sont celles de `scripts/bundle.sh`
+(`--os`, `--version`, `--out-dir`, `--dry-run`, …).
+
+### Plateformes
+
+- **Linux / macOS** : gérés.
+- **Windows** : pas encore couvert par ce point d'entrée (couche PowerShell prévue
+  dans une case suivante). Sortie en `LUCKY_EXIT_UNSUPPORTED_OS` (20) avec un
+  message pointant vers `windows/*.ps1`.
+
+### Exemples
+
+```bash
+./lucky-terminal install --dry-run --yes   # prévisualise l'installation
+./lucky-terminal uninstall --yes           # désinstallation non interactive
+./lucky-terminal bundle --os linux         # bundle Linux uniquement
+./lucky-terminal version
+```
+
+---
+
 ## 🏠 Empreinte sur ton `$HOME`
 
 Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans ton répertoire utilisateur. Tout fichier déjà présent est **sauvegardé** sous la forme `<chemin>.bak.mvnuel-<YYYYMMDD-HHMMSS>` (Bash) ou `<chemin>.bak.mvnuel.<yyyyMMdd-HHmmss>` (PowerShell) avant écrasement.

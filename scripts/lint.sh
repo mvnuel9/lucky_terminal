@@ -45,10 +45,11 @@ for arg in "$@"; do
 done
 
 # Liste des scripts .sh versionnés (fallback sur find si pas de git).
+# Inclut aussi le point d'entrée racine `lucky-terminal` (sans extension .sh).
 if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse >/dev/null 2>&1; then
-  mapfile -t SCRIPTS < <(git -C "$REPO_ROOT" ls-files '*.sh')
+  mapfile -t SCRIPTS < <(git -C "$REPO_ROOT" ls-files '*.sh' 'lucky-terminal')
 else
-  mapfile -t SCRIPTS < <(find . -type f -name '*.sh' -not -path './.git/*' | sed 's|^\./||')
+  mapfile -t SCRIPTS < <(find . -type f \( -name '*.sh' -o -name 'lucky-terminal' \) -not -path './.git/*' | sed 's|^\./||')
 fi
 
 if [[ ${#SCRIPTS[@]} -eq 0 ]]; then
