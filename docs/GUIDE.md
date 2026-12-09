@@ -131,6 +131,19 @@ Les variantes de thème vivent dans [`themes/`](../themes/) (`automnale`, `ocean
 `ZSH_THEME` dans `~/.zshrc` (avec sauvegarde `.bak.mvnuel-*`). L'activation
 automatique côté Windows/Oh My Posh arrivera avec le point d'entrée PowerShell.
 
+### Personnalisation via variables
+
+Choisir le thème **dès l'installation** :
+
+```bash
+LUCKY_THEME=ocean ./lucky-terminal install --yes
+# ou directement :
+LUCKY_THEME=ocean ./linux/install_profile.sh --yes
+```
+
+`LUCKY_THEME` accepte n'importe quel dossier de `themes/` (`automnale`, `ocean`,
+`foret`). Vide = thème par défaut (`mvnuel-agnoster`).
+
 ### `rollback` et `report` (observabilité)
 
 ```bash

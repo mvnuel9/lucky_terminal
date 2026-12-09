@@ -8,6 +8,8 @@
 # Variables d'environnement (avancé) :
 #   ZSH_SYNTAX_HIGHLIGHTING_REF   Ref git de zsh-syntax-highlighting (défaut : master).
 #   ZSH_AUTOSUGGESTIONS_REF       Ref git de zsh-autosuggestions (défaut : master).
+#   LUCKY_THEME                   Nom d'un thème de themes/ (ex. ocean, foret).
+#                                 Vide = thème par défaut (mvnuel-agnoster).
 #
 set -euo pipefail
 
@@ -64,6 +66,29 @@ lucky_run cp "${CONFIGS}/.zshrc" "${HOME}/.zshrc"
 lucky_run cp "${CONFIGS}/dircolors" "${HOME}/.dircolors"
 lucky_run cp "${CONFIGS}/dircolors.terminal" "${HOME}/.dircolors.terminal"
 lucky_run cp "${CONFIGS}/mvnuel-agnoster.zsh-theme" "${HOME}/.oh-my-zsh/themes/mvnuel-agnoster.zsh-theme"
+
+# Thème personnalisé via variable d'environnement (LUCKY_THEME).
+LUCKY_THEME="${LUCKY_THEME:-}"
+if [[ -n "$LUCKY_THEME" ]]; then
+  theme_src="${SCRIPT_DIR}/../themes/${LUCKY_THEME}/${LUCKY_THEME}.zsh-theme"
+  if [[ -f "$theme_src" ]]; then
+    log_info "    Thème personnalisé : $LUCKY_THEME (LUCKY_THEME)"
+    lucky_run cp "$theme_src" "${HOME}/.oh-my-zsh/themes/${LUCKY_THEME}.zsh-theme"
+    if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+      log_info "[dry-run] ZSH_THEME=\"$LUCKY_THEME\" dans $HOME/.zshrc"
+    else
+      awk -v theme="$LUCKY_THEME" '
+        BEGIN { replaced = 0 }
+        /^[[:space:]]*ZSH_THEME=/ { print "ZSH_THEME=\"" theme "\""; replaced = 1; next }
+        { print }
+        END { if (!replaced) print "ZSH_THEME=\"" theme "\"" }
+      ' "${HOME}/.zshrc" >"${HOME}/.zshrc.tmp.mvnuel"
+      mv "${HOME}/.zshrc.tmp.mvnuel" "${HOME}/.zshrc"
+    fi
+  else
+    log_warn "LUCKY_THEME=$LUCKY_THEME ignoré : $theme_src introuvable (thème par défaut conservé)."
+  fi
+fi
 
 TERMINAL_APP_PROFILE="${SCRIPT_DIR}/mvnuel.terminal"
 TERMINAL_PROFILE_NAME="Mvnuel"
