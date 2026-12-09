@@ -12,8 +12,8 @@
 #   ./scripts/bundle.sh --help
 #
 # Produit, pour chaque OS, dans <out-dir>/ :
-#   lucky_terminal-<os>-v<version>.tar.gz
-#   lucky_terminal-<os>-v<version>.zip
+#   lucky_terminal-<os>-v<version>.tar.gz   (linux et macos uniquement)
+#   lucky_terminal-<os>-v<version>.zip      (tous les OS, seul format pour windows)
 #   SHA256SUMS        sommes de contrôle des archives générées
 #
 # Contenu de chaque archive (extraction dans un dossier unique) :
@@ -122,12 +122,22 @@ bundle_collect_files() {
   fi
 }
 
+# --- Formats d'archive par OS --------------------------------------------
+# Linux/macOS : tar.gz + zip. Windows : zip uniquement (le tar.gz n'y sert pas).
+bundle_formats_for_os() {
+  local os="$1"
+  case "$os" in
+    windows) echo "zip" ;;
+    *) echo "tar.gz zip" ;;
+  esac
+}
+
 # --- Génération d'un bundle pour un OS -----------------------------------
 bundle_one() {
   local os="$1"
   local prefix="lucky_terminal-${os}-v${VERSION}"
   local staging="$OUT_DIR/.staging/${prefix}"
-  local f dest dir
+  local f dest dir format
 
   log_info "=== Bundle $os (v$VERSION) ==="
   bundle_collect_files "$os"
@@ -145,16 +155,21 @@ bundle_one() {
     lucky_run cp "$f" "$dest"
   done
 
-  if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
-    log_info "    [dry-run] tar -czf $OUT_DIR/${prefix}.tar.gz"
-    log_info "    [dry-run] zip -rq $OUT_DIR/${prefix}.zip"
-  else
-    (cd "$OUT_DIR/.staging" && tar -czf "../${prefix}.tar.gz" "$prefix")
-    (cd "$OUT_DIR/.staging" && zip -rq "../${prefix}.zip" "$prefix")
-    log_ok "    $OUT_DIR/${prefix}.tar.gz"
-    log_ok "    $OUT_DIR/${prefix}.zip"
-  fi
-  GENERATED_ARCHIVES+=("${prefix}.tar.gz" "${prefix}.zip")
+  for format in $(bundle_formats_for_os "$os"); do
+    if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+      case "$format" in
+        tar.gz) log_info "    [dry-run] tar -czf $OUT_DIR/${prefix}.tar.gz" ;;
+        zip) log_info "    [dry-run] zip -rq $OUT_DIR/${prefix}.zip" ;;
+      esac
+    else
+      case "$format" in
+        tar.gz) (cd "$OUT_DIR/.staging" && tar -czf "../${prefix}.tar.gz" "$prefix") ;;
+        zip) (cd "$OUT_DIR/.staging" && zip -rq "../${prefix}.zip" "$prefix") ;;
+      esac
+      log_ok "    $OUT_DIR/${prefix}.${format}"
+    fi
+    GENERATED_ARCHIVES+=("${prefix}.${format}")
+  done
 
   lucky_run rm -rf "$staging"
 }
@@ -179,13 +194,18 @@ write_checksums() {
 # --- Exécution -----------------------------------------------------------
 log_info "=== Bundle Lucky Terminal — v$VERSION ==="
 
-if [[ "${LUCKY_DRY_RUN:-0}" -eq 0 ]]; then
-  require_cmd tar
-  require_cmd zip
-fi
-
 resolve_os_targets
 lucky_run mkdir -p "$OUT_DIR"
+
+if [[ "${LUCKY_DRY_RUN:-0}" -eq 0 ]]; then
+  require_cmd zip
+  # tar n'est nécessaire que si au moins un OS non-Windows est ciblé.
+  _needs_tar=0
+  for os in "${OS_TARGETS[@]}"; do
+    [[ "$os" != "windows" ]] && _needs_tar=1
+  done
+  [[ "$_needs_tar" -eq 1 ]] && require_cmd tar
+fi
 
 for os in "${OS_TARGETS[@]}"; do
   bundle_one "$os"
@@ -201,7 +221,8 @@ if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
 else
   log_ok "Bundles générés dans $OUT_DIR/ :"
   for os in "${OS_TARGETS[@]}"; do
-    log_info "    lucky_terminal-${os}-v${VERSION}.tar.gz"
-    log_info "    lucky_terminal-${os}-v${VERSION}.zip"
+    for format in $(bundle_formats_for_os "$os"); do
+      log_info "    lucky_terminal-${os}-v${VERSION}.${format}"
+    done
   done
 fi
