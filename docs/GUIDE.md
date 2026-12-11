@@ -144,6 +144,55 @@ LUCKY_THEME=ocean ./linux/install_profile.sh --yes
 `LUCKY_THEME` accepte n'importe quel dossier de `themes/` (`automnale`, `ocean`,
 `foret`). Vide = thème par défaut (`mvnuel-agnoster`).
 
+### Filtrage de l'historique (commandes introuvables)
+
+Opt-in, **désactivé par défaut**. Quand il est actif, les commandes qui
+échouent avec « commande introuvable » sont retirées de l'historique pour ne
+pas polluer les suggestions (zsh-autosuggestions / PSReadLine) :
+
+```bash
+# Linux / macOS (zsh) — à ajouter dans ~/.zshrc
+export MVNUEL_FILTER_FAILED_CMDS=1
+```
+
+```powershell
+# Windows (PowerShell) — à ajouter dans $PROFILE
+$env:MVNUEL_FILTER_FAILED_CMDS = "1"
+```
+
+Détection par plateforme :
+
+- **zsh** : hook `precmd` — retire la dernière entrée quand le code de sortie
+  vaut `127` (convention « command not found »).
+- **PowerShell** : enveloppe la fonction `prompt` — retire la dernière entrée
+  quand une `CommandNotFoundException` est apparue depuis le dernier prompt.
+  Bascule PSReadLine sur `SaveAtExit` (l'historique est alors écrit en une
+  fois à la fermeture, ce qui évite les doublons dans le fichier).
+
+**Limites** : seules les commandes « introuvables » sont filtrées. Les autres
+codes d'erreur ne le sont **pas** — par exemple `grep` sans correspondance
+renvoie `1` légitimement et reste dans l'historique. En PowerShell, une
+commande native qui retourne réellement `127` (script `exit 127`) sera aussi
+filtrée ; et si PSReadLine n'est pas initialisé (session non interactive), le
+filtrage est silencieusement ignoré.
+
+#### Bash (bonus, non installé)
+
+Le projet n'embarque pas de `.bashrc` (le shell interactif est Zsh). Les
+utilisateurs de Bash interactif peuvent ajouter ceci à `~/.bashrc` :
+
+```bash
+if [[ "${MVNUEL_FILTER_FAILED_CMDS:-0}" == "1" ]]; then
+  _mvnuel_filter_failed() {
+    local rc=$?
+    if (( rc == 127 )); then
+      history -d $((HISTCMD - 1)) 2>/dev/null
+    fi
+  }
+  PROMPT_COMMAND="_mvnuel_filter_failed${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+fi
+```
+
 ### `rollback` et `report` (observabilité)
 
 ```bash

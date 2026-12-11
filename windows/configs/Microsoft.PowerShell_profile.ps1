@@ -102,3 +102,67 @@ if ($env:LUCKY_UPDATE_CHECK -ne "0") {
         }
     }
 }
+
+# --- Lucky Terminal : filtrage de l'historique (commandes introuvables) ---
+# Opt-in : $env:MVNUEL_FILTER_FAILED_CMDS = "1" retire de l'historique les
+# commandes non reconnues (CommandNotFoundException) pour ne pas polluer les
+# suggestions PSReadLine. Les autres erreurs ne sont pas filtrées (ex. `grep`
+# sans correspondance renvoie 1 légitimement).
+if ($env:MVNUEL_FILTER_FAILED_CMDS -eq "1") {
+    # Le filtrage reconstruit l'historique en mémoire puis le fichier une seule
+    # fois à la fermeture : on bascule sur SaveAtExit pour éviter les doublons
+    # que SaveIncrementally provoquerait lors de la ré-insertion des entrées.
+    try {
+        Set-PSReadLineOption -HistorySaveStyle SaveAtExit
+    } catch {
+        $null = $_.Exception.Message
+    }
+
+    $Script:__mvnuelErrorSnapshot = $Error.Count
+
+    if (-not [bool](Get-Variable -Name __mvnuelOriginalPrompt -Scope Global -ErrorAction SilentlyContinue)) {
+        $Script:__mvnuelOriginalPrompt = $function:prompt
+    }
+
+    function global:prompt {
+        # 1. Affiche d'abord le vrai prompt (Oh My Posh) : il lit $? et
+        #    $LASTEXITCODE en entrée pour son segment d'erreur, il faut donc
+        #    les préserver (aucune instruction avant cet appel).
+        if ($Script:__mvnuelOriginalPrompt) {
+            $__mvnuelOutput = & $Script:__mvnuelOriginalPrompt
+        } else {
+            $__mvnuelOutput = "PS $($executionContext.SessionState.Path.CurrentLocation)$('>' * ($nestedPromptLevel + 1)) "
+        }
+
+        # 2. Puis filtre l'historique si une commande introuvable est apparue
+        #    depuis le dernier prompt (détection via $Error, indépendante de $?).
+        $__mvnuelNewErrors = $Error.Count - $Script:__mvnuelErrorSnapshot
+        $Script:__mvnuelErrorSnapshot = $Error.Count
+        if ($__mvnuelNewErrors -gt 0) {
+            $__mvnuelNotFound = $false
+            for ($__i = 0; $__i -lt $__mvnuelNewErrors; $__i++) {
+                if ($Error[$__i].FullyQualifiedErrorId -eq "CommandNotFoundException") {
+                    $__mvnuelNotFound = $true
+                    break
+                }
+            }
+            if ($__mvnuelNotFound) {
+                try {
+                    $__mvnuelItems = @([Microsoft.PowerShell.PSConsoleReadLine]::GetHistoryItems())
+                    if ($__mvnuelItems.Count -gt 1) {
+                        [Microsoft.PowerShell.PSConsoleReadLine]::ClearHistory()
+                        $__mvnuelItems[0..($__mvnuelItems.Count - 2)] | ForEach-Object {
+                            [Microsoft.PowerShell.PSConsoleReadLine]::AddToHistory($_.CommandLine)
+                        }
+                    } elseif ($__mvnuelItems.Count -eq 1) {
+                        [Microsoft.PowerShell.PSConsoleReadLine]::ClearHistory()
+                    }
+                } catch {
+                    $null = $_.Exception.Message
+                }
+            }
+        }
+
+        $__mvnuelOutput
+    }
+}

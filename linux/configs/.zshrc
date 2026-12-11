@@ -146,3 +146,37 @@ _lucky_update_check() {
   echo "                 Lancez : lucky-terminal update"
 }
 _lucky_update_check
+
+# --- Lucky Terminal : filtrage de l'historique (commandes introuvables) ---
+# Opt-in : MVNUEL_FILTER_FAILED_CMDS=1 retire de l'historique les commandes
+# terminées par le code 127 (« command not found ») pour ne pas polluer les
+# suggestions de zsh-autosuggestions. Ne filtre pas les autres codes d'erreur
+# (ex. `grep` sans correspondance renvoie 1 légitimement).
+if [[ "${MVNUEL_FILTER_FAILED_CMDS:-0}" == "1" ]]; then
+  _mvnuel_filter_failed() {
+    local rc=$?
+    (( rc == 127 )) || return 0
+    local tmp
+    tmp="$(mktemp "${TMPDIR:-/tmp}/mvnuel-filter.XXXXXX")" || return 0
+    fc -W "$tmp" 2>/dev/null
+    if [[ -s "$tmp" ]]; then
+      # Supprime la dernière ligne (la commande en échec 127), sans outil externe.
+      local lines
+      lines=("${(@f)$(<"$tmp")}")
+      if (( ${#lines} > 1 )); then
+        printf '%s\n' "${lines[@]:0:${#lines[@]}-1}" > "$tmp"
+      else
+        : > "$tmp"
+      fi
+      local saved_histfile=$HISTFILE saved_histsize=$HISTSIZE saved_savehist=$SAVEHIST
+      fc -p /dev/null 0 0 >/dev/null 2>&1
+      HISTFILE=$saved_histfile
+      HISTSIZE=$saved_histsize
+      SAVEHIST=$saved_savehist
+      fc -R "$tmp" 2>/dev/null
+      fc -W "$HISTFILE" 2>/dev/null
+    fi
+    rm -f "$tmp"
+  }
+  (( ${precmd_functions[(I)_mvnuel_filter_failed]} )) || precmd_functions+=(_mvnuel_filter_failed)
+fi

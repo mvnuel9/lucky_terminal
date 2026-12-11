@@ -90,6 +90,10 @@ Les scripts historiques (`linux/install.sh`, etc.) restent utilisables directeme
 vérifie (une fois par jour) si une nouvelle version est disponible et vous
 propose `lucky-terminal update`. Désactivable via `LUCKY_UPDATE_CHECK=0`.
 
+🧹 **Filtrage de l'historique** (opt-in) : `MVNUEL_FILTER_FAILED_CMDS=1` retire
+de l'historique les commandes « introuvables » pour ne pas polluer les
+suggestions (zsh-autosuggestions / PSReadLine). Voir `docs/GUIDE.md`.
+
 **Windows** (`./lucky-terminal.ps1`) :
 
 ```powershell
