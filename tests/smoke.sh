@@ -123,7 +123,7 @@ fi
 # --- 2) --help exit 0 --------------------------------------------------------
 log_info "[2/3] --help sur les scripts utilisateur..."
 
-HELP_TARGETS_COMMON=("lucky-terminal" "scripts/lint.sh" "scripts/bundle.sh" "scripts/release.sh" "scripts/doctor.sh" "scripts/rollback.sh")
+HELP_TARGETS_COMMON=("lucky-terminal" "scripts/lint.sh" "scripts/bundle.sh" "scripts/release.sh" "scripts/doctor.sh" "scripts/rollback.sh" "scripts/update.sh")
 
 case "$TARGET_OS" in
   linux)

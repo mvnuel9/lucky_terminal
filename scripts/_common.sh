@@ -232,6 +232,39 @@ lucky_download() {
   fi
 }
 
+# lucky_resolve_version <root>
+# Détermine la version depuis <root>/VERSION, <root>/version ou `git describe`.
+lucky_resolve_version() {
+  local root="${1:-.}"
+  if [[ -f "$root/VERSION" ]]; then
+    tr -d '[:space:]' <"$root/VERSION"
+  elif [[ -f "$root/version" ]]; then
+    tr -d '[:space:]' <"$root/version"
+  elif command -v git >/dev/null 2>&1 && git -C "$root" rev-parse >/dev/null 2>&1; then
+    local v
+    v="$(git -C "$root" describe --tags --abbrev=0 2>/dev/null || true)"
+    echo "${v#v}"
+  else
+    echo "unknown"
+  fi
+}
+
+# lucky_write_version_marker <version>
+# Enregistre la version installée dans ~/.config/mvnuel/version.
+# Ce marqueur est relu par la notification de mise à jour au démarrage du shell.
+lucky_write_version_marker() {
+  local version="${1:-}"
+  [[ -n "$version" && "$version" != "unknown" ]] || return 0
+  local marker_dir="$HOME/.config/mvnuel"
+  if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+    log_info "[dry-run] marqueur de version : $version -> $marker_dir/version"
+    return 0
+  fi
+  mkdir -p "$marker_dir"
+  printf '%s\n' "$version" >"$marker_dir/version"
+  log_info "Version installée enregistrée : $marker_dir/version"
+}
+
 # lucky_fetch_and_verify <url> <dest> [expected_sha256]
 # Télécharge puis vérifie le SHA256 si fourni (sinon simple log du SHA256 obtenu).
 # Pratique pour les scripts d'install distants (ex. Oh My Zsh installer).

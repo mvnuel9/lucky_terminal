@@ -6,6 +6,7 @@
 #   ./lucky-terminal install   [--yes] [--dry-run] [--verbose]
 #   ./lucky-terminal uninstall [--yes] [--dry-run] [--verbose]
 #   ./lucky-terminal doctor                     # diagnostique l'installation
+#   ./lucky-terminal update   [--check] [--dry-run]  # met à jour
 #   ./lucky-terminal report                     # rapport de diagnostic (logs/)
 #   ./lucky-terminal rollback [--list] [<fichier>]  # restaure une sauvegarde
 #   ./lucky-terminal theme list|set|preview     # gère les thèmes
@@ -34,6 +35,7 @@ Usage :
   ./lucky-terminal install   [--yes] [--dry-run] [--verbose]   Installe (OS auto-détecté)
   ./lucky-terminal uninstall [--yes] [--dry-run] [--verbose]   Désinstalle (OS auto-détecté)
   ./lucky-terminal doctor                                      Diagnostique l'installation
+  ./lucky-terminal update  [--check] [--dry-run]               Met à jour vers la dernière release
   ./lucky-terminal report                                     Rapport de diagnostic (logs/)
   ./lucky-terminal rollback [--list] [<fichier>]              Restaure une sauvegarde .bak.mvnuel-*
   ./lucky-terminal theme  list|set|preview                     Gère les thèmes (voir themes/)
@@ -179,6 +181,9 @@ case "$CMD" in
     ;;
   report)
     bash "${SCRIPT_DIR}/scripts/doctor.sh" --report "$@"
+    ;;
+  update)
+    bash "${SCRIPT_DIR}/scripts/update.sh" "$@"
     ;;
   rollback)
     bash "${SCRIPT_DIR}/scripts/rollback.sh" "$@"

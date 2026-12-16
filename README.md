@@ -75,6 +75,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 
 ./lucky-terminal install [--yes] [--dry-run] [--verbose]   # installe (OS auto-détecté)
 ./lucky-terminal uninstall [--yes] [--dry-run] [--verbose] # désinstalle
 ./lucky-terminal doctor                                   # diagnostique l'installation
+./lucky-terminal update [--check] [--dry-run]             # met à jour vers la dernière release
 ./lucky-terminal report                                   # rapport de diagnostic (logs/)
 ./lucky-terminal rollback [--list] [<fichier>]            # restaure une sauvegarde
 ./lucky-terminal theme list|set|preview                   # gère les thèmes
@@ -85,11 +86,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 
 
 Les scripts historiques (`linux/install.sh`, etc.) restent utilisables directement.
 
+💡 **Mise à jour automatique** : à chaque ouverture de terminal, Lucky Terminal
+vérifie (une fois par jour) si une nouvelle version est disponible et vous
+propose `lucky-terminal update`. Désactivable via `LUCKY_UPDATE_CHECK=0`.
+
+🧹 **Filtrage de l'historique** (opt-in) : `MVNUEL_FILTER_FAILED_CMDS=1` retire
+de l'historique les commandes « introuvables » pour ne pas polluer les
+suggestions (zsh-autosuggestions / PSReadLine). Voir `docs/GUIDE.md`.
+
 **Windows** (`./lucky-terminal.ps1`) :
 
 ```powershell
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 install [-Yes] [-DryRun]
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 doctor
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 update [check]
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\lucky-terminal.ps1 theme set ocean
 ```
 

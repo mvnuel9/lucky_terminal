@@ -68,3 +68,101 @@ if ($__mvnuelProfileDir) {
         . $__functions
     }
 }
+
+# --- Lucky Terminal : notification de mise à jour (1x/jour, désactivable) ---
+if ($env:LUCKY_UPDATE_CHECK -ne "0") {
+    $__luckyMarker = Join-Path -Path $HOME -ChildPath ".config\mvnuel\version"
+    if (Test-Path -LiteralPath $__luckyMarker) {
+        $__luckyStamp = Join-Path -Path $HOME -ChildPath ".config\mvnuel\last-update-check"
+        $__luckyNow = [DateTimeOffset]::Now.ToUnixTimeSeconds()
+        $__luckyLast = 0
+        if (Test-Path -LiteralPath $__luckyStamp) {
+            $__luckyRaw = (Get-Content -LiteralPath $__luckyStamp -Raw).Trim()
+            if ($__luckyRaw -match '^\d+$') {
+                $__luckyLast = [int64]$__luckyRaw
+            }
+        }
+        if (($__luckyNow - $__luckyLast) -ge 86400) {
+            $__luckyInstalled = (Get-Content -LiteralPath $__luckyMarker -Raw).Trim()
+            $__luckyLatest = $null
+            try {
+                $__luckyRelease = Invoke-RestMethod -Uri "https://api.github.com/repos/mvnuel9/lucky_terminal/releases/latest" -Headers @{ "User-Agent" = "lucky-terminal" } -TimeoutSec 3
+                $__luckyLatest = ([string]$__luckyRelease.tag_name).TrimStart("v")
+            } catch {
+                # Réseau indisponible ou API injoignable : on ignore silencieusement.
+                $null = $_.Exception.Message
+            }
+            New-Item -ItemType Directory -Path (Split-Path -Parent -Path $__luckyStamp) -Force | Out-Null
+            Set-Content -LiteralPath $__luckyStamp -Value $__luckyNow -NoNewline
+            if ($__luckyInstalled -and $__luckyLatest -and ($__luckyInstalled -ne $__luckyLatest)) {
+                Write-Host ""
+                Write-Host "[Lucky Terminal] Mise à jour disponible : $__luckyInstalled -> $__luckyLatest" -ForegroundColor Cyan
+                Write-Host "                 Lancez : lucky-terminal.ps1 update" -ForegroundColor Cyan
+            }
+        }
+    }
+}
+
+# --- Lucky Terminal : filtrage de l'historique (commandes introuvables) ---
+# Opt-in : $env:MVNUEL_FILTER_FAILED_CMDS = "1" retire de l'historique les
+# commandes non reconnues (CommandNotFoundException) pour ne pas polluer les
+# suggestions PSReadLine. Les autres erreurs ne sont pas filtrées (ex. `grep`
+# sans correspondance renvoie 1 légitimement).
+if ($env:MVNUEL_FILTER_FAILED_CMDS -eq "1") {
+    # Le filtrage reconstruit l'historique en mémoire puis le fichier une seule
+    # fois à la fermeture : on bascule sur SaveAtExit pour éviter les doublons
+    # que SaveIncrementally provoquerait lors de la ré-insertion des entrées.
+    try {
+        Set-PSReadLineOption -HistorySaveStyle SaveAtExit
+    } catch {
+        $null = $_.Exception.Message
+    }
+
+    $Script:__mvnuelErrorSnapshot = $Error.Count
+
+    if (-not [bool](Get-Variable -Name __mvnuelOriginalPrompt -Scope Global -ErrorAction SilentlyContinue)) {
+        $Script:__mvnuelOriginalPrompt = $function:prompt
+    }
+
+    function global:prompt {
+        # 1. Affiche d'abord le vrai prompt (Oh My Posh) : il lit $? et
+        #    $LASTEXITCODE en entrée pour son segment d'erreur, il faut donc
+        #    les préserver (aucune instruction avant cet appel).
+        if ($Script:__mvnuelOriginalPrompt) {
+            $__mvnuelOutput = & $Script:__mvnuelOriginalPrompt
+        } else {
+            $__mvnuelOutput = "PS $($executionContext.SessionState.Path.CurrentLocation)$('>' * ($nestedPromptLevel + 1)) "
+        }
+
+        # 2. Puis filtre l'historique si une commande introuvable est apparue
+        #    depuis le dernier prompt (détection via $Error, indépendante de $?).
+        $__mvnuelNewErrors = $Error.Count - $Script:__mvnuelErrorSnapshot
+        $Script:__mvnuelErrorSnapshot = $Error.Count
+        if ($__mvnuelNewErrors -gt 0) {
+            $__mvnuelNotFound = $false
+            for ($__i = 0; $__i -lt $__mvnuelNewErrors; $__i++) {
+                if ($Error[$__i].FullyQualifiedErrorId -eq "CommandNotFoundException") {
+                    $__mvnuelNotFound = $true
+                    break
+                }
+            }
+            if ($__mvnuelNotFound) {
+                try {
+                    $__mvnuelItems = @([Microsoft.PowerShell.PSConsoleReadLine]::GetHistoryItems())
+                    if ($__mvnuelItems.Count -gt 1) {
+                        [Microsoft.PowerShell.PSConsoleReadLine]::ClearHistory()
+                        $__mvnuelItems[0..($__mvnuelItems.Count - 2)] | ForEach-Object {
+                            [Microsoft.PowerShell.PSConsoleReadLine]::AddToHistory($_.CommandLine)
+                        }
+                    } elseif ($__mvnuelItems.Count -eq 1) {
+                        [Microsoft.PowerShell.PSConsoleReadLine]::ClearHistory()
+                    }
+                } catch {
+                    $null = $_.Exception.Message
+                }
+            }
+        }
+
+        $__mvnuelOutput
+    }
+}

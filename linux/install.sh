@@ -34,6 +34,8 @@ bash "${SCRIPT_DIR}/install_powerline.sh" ${CHILD_ARGS[@]+"${CHILD_ARGS[@]}"}
 bash "${SCRIPT_DIR}/install_terminal.sh" ${CHILD_ARGS[@]+"${CHILD_ARGS[@]}"}
 bash "${SCRIPT_DIR}/install_profile.sh" ${CHILD_ARGS[@]+"${CHILD_ARGS[@]}"}
 
+lucky_write_version_marker "$(lucky_resolve_version "${SCRIPT_DIR}/..")"
+
 echo ""
 log_ok "Installation complète terminée."
 log_info "Ouvrez un nouveau terminal pour profiter du thème Mvnuel."

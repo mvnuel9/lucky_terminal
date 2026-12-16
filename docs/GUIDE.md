@@ -144,6 +144,55 @@ LUCKY_THEME=ocean ./linux/install_profile.sh --yes
 `LUCKY_THEME` accepte n'importe quel dossier de `themes/` (`automnale`, `ocean`,
 `foret`). Vide = thème par défaut (`mvnuel-agnoster`).
 
+### Filtrage de l'historique (commandes introuvables)
+
+Opt-in, **désactivé par défaut**. Quand il est actif, les commandes qui
+échouent avec « commande introuvable » sont retirées de l'historique pour ne
+pas polluer les suggestions (zsh-autosuggestions / PSReadLine) :
+
+```bash
+# Linux / macOS (zsh) — à ajouter dans ~/.zshrc
+export MVNUEL_FILTER_FAILED_CMDS=1
+```
+
+```powershell
+# Windows (PowerShell) — à ajouter dans $PROFILE
+$env:MVNUEL_FILTER_FAILED_CMDS = "1"
+```
+
+Détection par plateforme :
+
+- **zsh** : hook `precmd` — retire la dernière entrée quand le code de sortie
+  vaut `127` (convention « command not found »).
+- **PowerShell** : enveloppe la fonction `prompt` — retire la dernière entrée
+  quand une `CommandNotFoundException` est apparue depuis le dernier prompt.
+  Bascule PSReadLine sur `SaveAtExit` (l'historique est alors écrit en une
+  fois à la fermeture, ce qui évite les doublons dans le fichier).
+
+**Limites** : seules les commandes « introuvables » sont filtrées. Les autres
+codes d'erreur ne le sont **pas** — par exemple `grep` sans correspondance
+renvoie `1` légitimement et reste dans l'historique. En PowerShell, une
+commande native qui retourne réellement `127` (script `exit 127`) sera aussi
+filtrée ; et si PSReadLine n'est pas initialisé (session non interactive), le
+filtrage est silencieusement ignoré.
+
+#### Bash (bonus, non installé)
+
+Le projet n'embarque pas de `.bashrc` (le shell interactif est Zsh). Les
+utilisateurs de Bash interactif peuvent ajouter ceci à `~/.bashrc` :
+
+```bash
+if [[ "${MVNUEL_FILTER_FAILED_CMDS:-0}" == "1" ]]; then
+  _mvnuel_filter_failed() {
+    local rc=$?
+    if (( rc == 127 )); then
+      history -d $((HISTCMD - 1)) 2>/dev/null
+    fi
+  }
+  PROMPT_COMMAND="_mvnuel_filter_failed${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+fi
+```
+
 ### `rollback` et `report` (observabilité)
 
 ```bash
@@ -155,6 +204,37 @@ LUCKY_THEME=ocean ./linux/install_profile.sh --yes
 `rollback` restaure la sauvegarde `.bak.mvnuel-*` la plus récente du fichier
 donné, en conservant d'abord l'état courant (`*.before-rollback-<ts>`).
 `report` équivaut à `doctor --report`.
+
+### `update` (mise à jour)
+
+```bash
+./lucky-terminal update --check     # compare version installée vs distante
+./lucky-terminal update --dry-run   # affiche le plan
+./lucky-terminal update             # met à jour vers la dernière release
+```
+
+Deux chemins selon l'installation :
+
+- **Dépôt git cloné** : `git pull` + ré-application de `install_profile.sh`.
+- **Installé depuis une archive** : téléchargement du dernier bundle de l'OS,
+  vérification SHA256, extraction, puis `install_profile.sh` + marqueur de
+  version (`~/.config/mvnuel/version`).
+
+Windows : `pwsh -File .\lucky-terminal.ps1 update [check]` (même logique,
+via `install_profile.ps1`).
+
+#### Notification automatique de mise à jour
+
+Dès qu'une version est installée (via `install` ou `update`), elle est
+enregistrée dans `~/.config/mvnuel/version`. Au démarrage du shell
+(`.zshrc` sur Linux/macOS, profil PowerShell sur Windows), une vérification
+légère est effectuée **une fois par jour** : si une version plus récente est
+publiée sur GitHub, un message propose de lancer `lucky-terminal update`.
+
+- **Désactivation** : `export LUCKY_UPDATE_CHECK=0` (zsh) ou
+  `$env:LUCKY_UPDATE_CHECK = "0"` (PowerShell) dans votre config.
+- La vérification interroge l'API GitHub Releases (timeout 2–3 s) et n'envoie
+  aucune donnée ; en cas d'absence de réseau, elle reste silencieuse.
 
 ### Plateformes
 

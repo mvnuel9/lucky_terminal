@@ -22,6 +22,7 @@
 #   README.md        documentation racine
 #   LICENSE          licence MIT
 #   header.svg       bannière du README
+#   VERSION          version embarquée (pour le marqueur d'installation)
 #
 # Exclut : TODO.md, suggestion.md, tree.txt, .git/, les deux autres dossiers OS,
 # tests/, .github/, .cursor/ et les dotfiles de dev.
@@ -154,6 +155,13 @@ bundle_one() {
     lucky_run mkdir -p "$dir"
     lucky_run cp "$f" "$dest"
   done
+
+  # Fichier VERSION embarqué (lu par install.sh pour écrire le marqueur d'install).
+  if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+    log_info "    [dry-run] VERSION -> $staging/VERSION"
+  else
+    printf '%s\n' "$VERSION" >"$staging/VERSION"
+  fi
 
   for format in $(bundle_formats_for_os "$os"); do
     if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
