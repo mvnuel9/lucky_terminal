@@ -22,7 +22,7 @@ script selon ton OS, et retrouve un environnement cohérent.
 
 ## 📋 Prérequis
 
-- **Linux** : Ubuntu/Debian · Fedora · Arch · openSUSE (gestionnaire `apt`/`dnf`/`pacman`/`zypper` auto-détecté), `git`, GNOME Terminal recommandé.
+- **Linux** : Ubuntu/Debian · Fedora · Arch · openSUSE (gestionnaire `apt`/`dnf`/`pacman`/`zypper` auto-détecté), `git`, terminal graphique pris en charge : GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty ou WezTerm.
 - **macOS** : [Homebrew](https://brew.sh), Terminal.app ou iTerm2.
 - **Windows** : PowerShell 7.0+ (Core), connexion Internet.
 

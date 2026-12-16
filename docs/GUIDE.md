@@ -101,7 +101,7 @@ résumé `[OK]` / `[WARN]` / `[ERROR]` par élément :
 - Oh My Zsh et ses plug-ins (`zsh-syntax-highlighting`, `zsh-autosuggestions`),
 - thème `mvnuel-agnoster`, `~/.zshrc`, `~/.dircolors`,
 - `powerline-status` (pipx), polices Powerline, config Vim,
-- profil de terminal (GNOME Terminal via `dconf` sur Linux, Terminal.app sur macOS).
+- profil de terminal (GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty ou WezTerm selon ce qui est installé sur Linux ; Terminal.app sur macOS).
 
 Sortie : `0` si aucun échec (les avertissements ne font pas échouer), `1` sinon.
 
@@ -273,6 +273,11 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | `~/.zshrc`                                                                  | copie (écrase)          | `install_profile.sh`    | `linux/configs/.zshrc`.                                       |
 | `~/.dircolors`                                                              | copie (écrase)          | `install_profile.sh`    | `linux/configs/dircolors`.                                    |
 | Profil GNOME Terminal `fb358fc9-…-1d25c649e633`                             | `dconf load` + `write`  | `install_profile.sh`    | `linux/configs/terminal_profile.dconf` (devient profil défaut).|
+| `~/.local/share/konsole/Mvnuel.colorscheme`                                 | copie (si Konsole installé) | `install_profile.sh` | `linux/configs/Mvnuel.colorscheme`.                            |
+| `~/.config/xfce4/terminal/terminalrc`                                       | append (avec backup, si xfce4-terminal installé) | `install_profile.sh` | `linux/configs/xfce4-terminal.rc`. |
+| `~/.config/alacritty/alacritty.toml`                                        | copie (avec backup, si Alacritty installé) | `install_profile.sh` | `linux/configs/alacritty-mvnuel.toml`. |
+| `~/.config/kitty/kitty.conf`                                                | copie (avec backup, si Kitty installé) | `install_profile.sh` | `linux/configs/kitty-mvnuel.conf`. |
+| `~/.config/wezterm/wezterm.lua`                                             | copie (avec backup, si WezTerm installé) | `install_profile.sh` | `linux/configs/wezterm-mvnuel.lua`. |
 | Shell de connexion utilisateur                                              | `chsh -s $(which zsh)`  | `install_profile.sh`    | bascule de Bash → Zsh (effet à la prochaine session).         |
 
 ### macOS (`macos/install.sh`)
@@ -380,9 +385,9 @@ Move-Item "$($PROFILE.CurrentUserCurrentHost).bak.mvnuel.20260101-103045" $PROFI
 
 Ce que **Lucky Terminal v1.0.x** ne prend volontairement **pas** en charge — voir `TODO.md` pour les versions cibles d'évolution :
 
-- **Distros Linux non-`apt`** (Fedora, Arch, openSUSE, Alpine) → reporté à `v1.4.0`.
+- **Distros Linux exotiques** (Alpine, NixOS, etc., sans `apt`/`dnf`/`pacman`/`zypper`) → non couvertes.
 - **Shells alternatifs** (Bash login, Fish, Nushell) → reporté à `v2.0.0` (moteur Oh My Posh unifié).
-- **Terminaux graphiques** autres que GNOME Terminal / Terminal.app / iTerm2 / Windows Terminal (Konsole, Alacritty, Kitty, WezTerm…) → reporté à `v1.4.0`.
+- **Terminaux graphiques** autres que GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty, WezTerm, Terminal.app, iTerm2, Windows Terminal (ex. Terminator, Tilix) → non couverts.
 - **WSL / WSL2** : non testé. Les scripts `linux/` peuvent fonctionner si `apt` + `dconf` sont présents, mais le profil GNOME Terminal n'a pas d'effet visible.
 
 ---

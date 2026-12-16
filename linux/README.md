@@ -29,7 +29,12 @@ linux/
 │   ├── .zshrc
 │   ├── dircolors
 │   ├── mvnuel-agnoster.zsh-theme
-│   └── terminal_profile.dconf
+│   ├── terminal_profile.dconf      # profil GNOME Terminal (dconf)
+│   ├── Mvnuel.colorscheme          # Konsole
+│   ├── xfce4-terminal.rc           # xfce4-terminal
+│   ├── alacritty-mvnuel.toml       # Alacritty
+│   ├── kitty-mvnuel.conf           # Kitty
+│   └── wezterm-mvnuel.lua          # WezTerm
 ├── fonts/
 │   ├── RobotoMono/          # Polices Powerline
 │   └── install.sh
@@ -42,7 +47,7 @@ linux/
 └── README.md
 ```
 
-Les scripts **copient** ou **appliquent** ce qui est dans `configs/` et `fonts/` vers ton répertoire utilisateur et le profil GNOME Terminal quand c’est prévu.
+Les scripts **copient** ou **appliquent** ce qui est dans `configs/` et `fonts/` vers ton répertoire utilisateur, ainsi que le profil du terminal détecté (GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty ou WezTerm).
 
 ---
 
@@ -54,7 +59,7 @@ Les scripts **copient** ou **appliquent** ce qui est dans `configs/` et `fonts/`
 ### Mode step (Installation étapée)
 - **`install_powerline.sh`** : pose les bases visuelles (polices, chaîne Powerline côté Vim/outils).
 - **`install_terminal.sh`** : met en place le shell **Zsh** et **Oh My Zsh**.
-- **`install_profile.sh`** : termine la personnalisation (fichiers dans ton `$HOME`, thème Mvnuel, couleurs du terminal GNOME si ton environnement le permet).
+- **`install_profile.sh`** : termine la personnalisation (fichiers dans ton `$HOME`, thème Mvnuel, couleurs du terminal détecté — GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty ou WezTerm).
 ---
 ### Désinstallation
 - **`uninstall.sh`** : revient en arrière **proprement** sur ce que le projet a installé (avec des options pour aller plus loin).

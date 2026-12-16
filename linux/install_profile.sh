@@ -90,8 +90,23 @@ if [[ -n "$LUCKY_THEME" ]]; then
   fi
 fi
 
-log_info "[3/3] Profil GNOME Terminal « Mvnuel » via dconf..."
+# Copie <src> vers <dest> avec sauvegarde de l'existant (.bak.mvnuel-<ts>).
+backup_copy() {
+  local src="$1" dest="$2"
+  if [[ -e "$dest" ]]; then
+    local bak="${dest}.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
+    lucky_run cp "$dest" "$bak"
+    log_info "    config existante sauvegardée : $bak"
+  fi
+  lucky_run mkdir -p "$(dirname "$dest")"
+  lucky_run cp "$src" "$dest"
+}
+
+log_info "[3/3] Profils de terminaux (GNOME, Konsole, xfce4-terminal, Alacritty, Kitty, WezTerm)..."
+
+# GNOME Terminal (dconf)
 if command -v dconf >/dev/null 2>&1; then
+  log_info "    GNOME Terminal : application du profil « Mvnuel » via dconf..."
   if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
     log_info "[dry-run] dconf load/write sur /org/gnome/terminal/legacy/profiles:/"
   else
@@ -109,7 +124,57 @@ if command -v dconf >/dev/null 2>&1; then
     dconf write /org/gnome/terminal/legacy/profiles:/default "'$add_list_id'"
   fi
 else
-  log_warn "dconf introuvable — profil GNOME Terminal ignoré (non GNOME ?)."
+  log_info "    GNOME Terminal : non détecté (dconf absent) — ignoré."
+fi
+
+# Konsole (KDE)
+if command -v konsole >/dev/null 2>&1; then
+  log_info "    Konsole : installation du colorscheme Mvnuel..."
+  backup_copy "${CONFIGS}/Mvnuel.colorscheme" "$HOME/.local/share/konsole/Mvnuel.colorscheme"
+else
+  log_info "    Konsole : non détecté — ignoré."
+fi
+
+# xfce4-terminal
+if command -v xfce4-terminal >/dev/null 2>&1; then
+  log_info "    xfce4-terminal : ajout des couleurs Mvnuel à terminalrc..."
+  xfce_rc="$HOME/.config/xfce4/terminal/terminalrc"
+  if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+    log_info "[dry-run] sauvegarde + append de ${CONFIGS}/xfce4-terminal.rc vers $xfce_rc"
+  else
+    if [[ -f "$xfce_rc" ]]; then
+      lucky_run cp "$xfce_rc" "${xfce_rc}.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
+    fi
+    lucky_run mkdir -p "$(dirname "$xfce_rc")"
+    cat "${CONFIGS}/xfce4-terminal.rc" >>"$xfce_rc"
+    log_info "    couleurs ajoutées à $xfce_rc"
+  fi
+else
+  log_info "    xfce4-terminal : non détecté — ignoré."
+fi
+
+# Alacritty
+if command -v alacritty >/dev/null 2>&1; then
+  log_info "    Alacritty : installation du thème Mvnuel..."
+  backup_copy "${CONFIGS}/alacritty-mvnuel.toml" "$HOME/.config/alacritty/alacritty.toml"
+else
+  log_info "    Alacritty : non détecté — ignoré."
+fi
+
+# Kitty
+if command -v kitty >/dev/null 2>&1; then
+  log_info "    Kitty : installation du thème Mvnuel..."
+  backup_copy "${CONFIGS}/kitty-mvnuel.conf" "$HOME/.config/kitty/kitty.conf"
+else
+  log_info "    Kitty : non détecté — ignoré."
+fi
+
+# WezTerm
+if command -v wezterm >/dev/null 2>&1; then
+  log_info "    WezTerm : installation du thème Mvnuel..."
+  backup_copy "${CONFIGS}/wezterm-mvnuel.lua" "$HOME/.config/wezterm/wezterm.lua"
+else
+  log_info "    WezTerm : non détecté — ignoré."
 fi
 
 log_info "[+] Bascule du shell par défaut vers zsh..."
