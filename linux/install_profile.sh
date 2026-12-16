@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Étape 3/3 Linux : installe les plug-ins Oh My Zsh, le thème Mvnuel,
-# les configs ~/.zshrc / ~/.dircolors, et le profil GNOME Terminal (dconf).
+# les configs ~/.zshrc / ~/.dircolors, et le profil GNOME Terminal (dconf)
+# si dconf est disponible (ignoré sinon).
 #
 # Usage : depuis la racine du dépôt —  ./linux/install_profile.sh
 #
@@ -36,10 +37,9 @@ ZSH_CUSTOM="${HOME}/.oh-my-zsh/custom/plugins"
 [[ -f "${CONFIGS}/.zshrc" ]] || die "Dépôt incomplet : ${CONFIGS}/.zshrc introuvable." "$LUCKY_EXIT_MISSING_FILE"
 [[ -d "${HOME}/.oh-my-zsh" ]] || die "Oh My Zsh manquant. Lancez d'abord : ./linux/install_terminal.sh" "$LUCKY_EXIT_MISSING_FILE"
 
-require_cmd git "sudo apt install git"
-require_cmd dconf "sudo apt install dconf-cli"
+require_cmd git
 
-log_info "=== Installation du profil Mvnuel (Linux / GNOME) ==="
+log_info "=== Installation du profil Mvnuel (Linux) ==="
 
 log_info "[1/3] Plug-ins Oh My Zsh (syntax-highlighting, autosuggestions)..."
 lucky_run mkdir -p "${ZSH_CUSTOM}"
@@ -91,21 +91,25 @@ if [[ -n "$LUCKY_THEME" ]]; then
 fi
 
 log_info "[3/3] Profil GNOME Terminal « Mvnuel » via dconf..."
-if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
-  log_info "[dry-run] dconf load/write sur /org/gnome/terminal/legacy/profiles:/"
-else
-  dconf load /org/gnome/terminal/legacy/profiles:/:fb358fc9-49ea-4252-ad34-1d25c649e633/ <"${CONFIGS}/terminal_profile.dconf"
-
-  add_list_id=fb358fc9-49ea-4252-ad34-1d25c649e633
-  old_list=$(dconf read /org/gnome/terminal/legacy/profiles:/list | tr -d "]")
-  if [[ -z "$old_list" ]]; then
-    front_list="["
+if command -v dconf >/dev/null 2>&1; then
+  if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+    log_info "[dry-run] dconf load/write sur /org/gnome/terminal/legacy/profiles:/"
   else
-    front_list="$old_list, "
+    dconf load /org/gnome/terminal/legacy/profiles:/:fb358fc9-49ea-4252-ad34-1d25c649e633/ <"${CONFIGS}/terminal_profile.dconf"
+
+    add_list_id=fb358fc9-49ea-4252-ad34-1d25c649e633
+    old_list=$(dconf read /org/gnome/terminal/legacy/profiles:/list | tr -d "]")
+    if [[ -z "$old_list" ]]; then
+      front_list="["
+    else
+      front_list="$old_list, "
+    fi
+    new_list="$front_list'$add_list_id']"
+    dconf write /org/gnome/terminal/legacy/profiles:/list "$new_list"
+    dconf write /org/gnome/terminal/legacy/profiles:/default "'$add_list_id'"
   fi
-  new_list="$front_list'$add_list_id']"
-  dconf write /org/gnome/terminal/legacy/profiles:/list "$new_list"
-  dconf write /org/gnome/terminal/legacy/profiles:/default "'$add_list_id'"
+else
+  log_warn "dconf introuvable — profil GNOME Terminal ignoré (non GNOME ?)."
 fi
 
 log_info "[+] Bascule du shell par défaut vers zsh..."

@@ -22,7 +22,7 @@ Symptômes les plus courants et leur correction express. Si rien ne marche, lanc
 | `URL non HTTPS refusée : http://...` (exit `1`)                                         | Une variable d'environnement (`OHMYZSH_INSTALL_URL`, etc.) pointe sur du HTTP non sécurisé.               | Utilise une URL `https://`. Si vraiment nécessaire (réseau d'entreprise) : `LUCKY_ALLOW_HTTP=1 ./linux/install.sh` (déconseillé). |
 | `Vérification d'intégrité échouée` (exit `1`)                                           | Le SHA256 calculé ne correspond pas à `OHMYZSH_INSTALL_SHA256`.                                           | Recalcule le SHA256 sur la version courante du fichier amont, ou désactive le pinning (vide la variable).                         |
 | Le prompt s'affiche, mais les **séparateurs** Powerline sont des points d'interrogation | La police Powerline / Nerd Font n'est pas active dans ton émulateur de terminal.                          | GNOME Terminal → Préférences → profil → Police : `RobotoMono Nerd Font` ou `Roboto Mono for Powerline`. iTerm2 → Profils → Texte. |
-| `fc-cache introuvable` (warning Linux)                                                  | Le paquet `fontconfig` n'est pas installé.                                                                | `sudo apt-get install fontconfig` (Debian/Ubuntu). Sur macOS, ignore : Cocoa gère le cache des polices.                           |
+| `fc-cache introuvable` (warning Linux)                                                  | Le paquet `fontconfig` n'est pas installé.                                                                | `sudo apt install fontconfig` (Debian/Ubuntu) · `sudo dnf install fontconfig` (Fedora) · `sudo pacman -S fontconfig` (Arch). Sur macOS, ignore : Cocoa gère le cache des polices. |
 | Le profil GNOME Terminal « Mvnuel » n'apparaît pas                                      | `dconf` n'a pas pu écrire (session non-GNOME, gestionnaire alternatif).                                   | Importe le profil à la main : Préférences → ⋮ → Importer → `linux/configs/terminal_profile.dconf`.                                |
 | Le profil **Terminal.app** ne s'importe pas (macOS)                                     | `python3` absent ou Terminal.app fermé.                                                                   | Double-clic sur `macos/mvnuel.terminal`, puis Préférences → Profils → bouton « Par défaut ».                                      |
 
@@ -311,8 +311,8 @@ Ces actions affectent la machine **au-delà** du répertoire utilisateur. Elles 
 
 | OS      | Modification                                                              | Déclenchée par            | Effet                                                  |
 | ------- | ------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------ |
-| Linux   | `sudo apt install -y git-core zsh curl`                                   | `install_terminal.sh`     | Paquets système requis (Zsh, git, curl).               |
-| Linux   | `sudo apt install -y python3-pip vim fontconfig`                          | `install_powerline.sh`    | Outils pour Vim + cache des polices.                   |
+| Linux   | `sudo <pm> install -y git[-core] zsh curl` (`apt`/`dnf`/`pacman`/`zypper`) | `install_terminal.sh`     | Paquets système requis (Zsh, git, curl).               |
+| Linux   | `sudo <pm> install -y <python> <pip> <pipx> <powerline-fonts>`             | `install_powerline.sh`    | Dépendances Python + polices Powerline (noms adaptés à la distro). |
 | Linux   | `pipx install powerline-status[==<version>]`                              | `install_powerline.sh`    | Module Python utilisateur (pas système).               |
 | macOS   | `brew install zsh git pipx`                                               | `install_powerline.sh`    | Dépendances Homebrew (formules).                       |
 | macOS   | `pipx install powerline-status[==<version>]`                              | `install_powerline.sh`    | Module Python utilisateur.                             |
@@ -342,7 +342,7 @@ Move-Item "$($PROFILE.CurrentUserCurrentHost).bak.mvnuel.20260101-103045" $PROFI
 
 | Plateforme              | Testé en CI (`runs-on`) | Versions supportées (best-effort) | Versions non supportées                       | Notes                                                                      |
 | ----------------------- | ----------------------- | --------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
-| **Ubuntu / dérivés**    | `ubuntu-latest` (24.04) | 22.04 LTS · 24.04 LTS · Debian 12 | distros sans `apt-get` (Fedora, Arch, openSUSE...) | Cible explicite : Ubuntu + GNOME (3.36+) avec `dconf-cli`. Multi-distro prévu en `v1.4.0`. |
+| **Linux**               | `ubuntu-latest` (24.04) | Ubuntu/Debian · Fedora · Arch · openSUSE | distros sans gestionnaire connu (ex. Alpine, NixOS) | Gestionnaires : `apt`, `dnf`, `pacman`, `zypper`. Profil de terminal : GNOME (dconf) si présent — autres terminaux en cours (`v1.4.0`). |
 | **macOS**               | `macos-latest` (14/15)  | macOS 12 Monterey → 15 Sequoia    | macOS ≤ 11 (Homebrew abandonne progressivement) | Apple Silicon (M1/M2/M3) **et** Intel x86_64. Zsh est shell par défaut depuis Catalina. |
 | **Windows**             | `windows-latest` (Server 2022) | Windows 10 21H2+ · Windows 11    | Windows ≤ 10 1809 (pas de winget)             | Tester aussi sur **Windows Terminal** récent pour les glyphes Nerd Font.   |
 

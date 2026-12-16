@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Étape 1/3 Linux : installe les dépendances apt, pipx + powerline-status,
-# les polices Powerline, et la config Vim.
+# Étape 1/3 Linux : installe les dépendances (apt/dnf/pacman/zypper),
+# pipx + powerline-status, les polices Powerline, et la config Vim.
 #
 # Usage : depuis la racine du dépôt —  ./linux/install_powerline.sh
 #
@@ -26,13 +26,20 @@ for arg in ${LUCKY_REMAINING_ARGS[@]+"${LUCKY_REMAINING_ARGS[@]}"}; do
   esac
 done
 
-require_cmd apt-get "ce script cible les distributions à base de Debian/Ubuntu"
+PKG_MANAGER="$(lucky_pkg_manager)"
+DISTRO="$(lucky_distro)"
+[[ "$PKG_MANAGER" != "unknown" ]] || die "Gestionnaire de paquets introuvable (apt/dnf/pacman/zypper). Distribution détectée : $DISTRO." "$LUCKY_EXIT_UNSUPPORTED_OS"
 
-log_info "=== Installation Powerline (Linux) ==="
+log_info "=== Installation Powerline (Linux / $DISTRO) ==="
 
-log_info "[1/4] Installation des dépendances apt (python3-full, python3-pip, pipx, fonts-powerline)..."
-lucky_run sudo apt update
-lucky_run sudo apt install -y python3-full python3-pip pipx fonts-powerline
+log_info "[1/4] Installation des dépendances via $PKG_MANAGER..."
+case "$PKG_MANAGER" in
+  apt) lucky_pkg_install python3-full python3-pip pipx fonts-powerline ;;
+  dnf) lucky_pkg_install python3 python3-pip pipx powerline-fonts ;;
+  pacman) lucky_pkg_install python python-pip python-pipx powerline-fonts ;;
+  zypper) lucky_pkg_install python3 python3-pip python3-pipx powerline-fonts ;;
+  *) die "Gestionnaire non géré : $PKG_MANAGER" "$LUCKY_EXIT_UNSUPPORTED_OS" ;;
+esac
 
 log_info "[2/4] Configuration de pipx (PATH utilisateur)..."
 lucky_run pipx ensurepath

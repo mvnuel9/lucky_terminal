@@ -89,6 +89,59 @@ lucky_os() {
   esac
 }
 
+# --- Distribution Linux & gestionnaire de paquets -------------------------
+# lucky_distro : ID de la distribution (ex. ubuntu, debian, fedora, arch,
+#                opensuse-tumbleweed) ou "unknown".
+lucky_distro() {
+  if [[ -f /etc/os-release ]]; then
+    sed -nE 's/^ID=//p' /etc/os-release | head -1 | tr -d '"' | tr '[:upper:]' '[:lower:]'
+  else
+    echo "unknown"
+  fi
+}
+
+# lucky_pkg_manager : gestionnaire de paquets disponible (apt/dnf/pacman/zypper)
+#                     ou "unknown". Détection par présence de la commande.
+lucky_pkg_manager() {
+  if command -v apt-get >/dev/null 2>&1; then
+    echo "apt"
+  elif command -v dnf >/dev/null 2>&1; then
+    echo "dnf"
+  elif command -v pacman >/dev/null 2>&1; then
+    echo "pacman"
+  elif command -v zypper >/dev/null 2>&1; then
+    echo "zypper"
+  else
+    echo "unknown"
+  fi
+}
+
+# lucky_pkg_install <paquets...>
+# Installe des paquets via le gestionnaire détecté (respecte --dry-run).
+# apt rafraîchit d'abord ses index ; les autres gestionnaires le font déjà.
+lucky_pkg_install() {
+  local manager
+  manager="$(lucky_pkg_manager)"
+  case "$manager" in
+    apt)
+      lucky_run sudo apt update
+      lucky_run sudo apt install -y "$@"
+      ;;
+    dnf)
+      lucky_run sudo dnf install -y "$@"
+      ;;
+    pacman)
+      lucky_run sudo pacman -Sy --noconfirm "$@"
+      ;;
+    zypper)
+      lucky_run sudo zypper --non-interactive install "$@"
+      ;;
+    *)
+      die "Gestionnaire de paquets non supporté (détecté : '$manager'). Attendu : apt, dnf, pacman ou zypper." "$LUCKY_EXIT_UNSUPPORTED_OS"
+      ;;
+  esac
+}
+
 # --- Confirmations interactives -----------------------------------------
 # Bypass non-interactif : LUCKY_AUTO_YES=1 (mis par --yes via parse_common_args).
 # Retour : 0 = oui, 1 = non.

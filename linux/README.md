@@ -2,7 +2,7 @@
 
 ![Aperçu du terminal linux](./linux.png)
 
-Bienvenue dans le coin **Linux** du projet. Ici tout est pensé pour **Ubuntu** (et souvent les environnements **GNOME Terminal** / `dconf`) : Zsh, thème Automnale, couleurs pour `ls`, Vim avec Powerline si tu en as besoin, et polices **Roboto Mono for Powerline** pour que les séparateurs du prompt s’affichent correctement.
+Bienvenue dans le coin **Linux** du projet. Ici tout est pensé pour les distributions majeures (**Ubuntu/Debian**, **Fedora**, **Arch**, **openSUSE**) : Zsh, thème Automnale, couleurs pour `ls`, Vim avec Powerline si tu en as besoin, et polices **Roboto Mono for Powerline** pour que les séparateurs du prompt s’affichent correctement. Le gestionnaire de paquets est détecté automatiquement (`apt`, `dnf`, `pacman` ou `zypper`).
 
 ---
 ## 📌 Prérequis rapides
@@ -10,8 +10,11 @@ Bienvenue dans le coin **Linux** du projet. Ici tout est pensé pour **Ubuntu** 
 Avant la première installation, avoir **git** et **vim** (et un terminal prêt pour les commandes `sudo` si le script les demande) :
 
 ```bash
-# Si ce n'est pas déjà fait
-sudo apt-get update && sudo apt-get install -y git vim
+# Si ce n'est pas déjà fait — exemples par gestionnaire de paquets
+sudo apt install -y git vim      # Debian / Ubuntu
+sudo dnf install -y git vim      # Fedora
+sudo pacman -S git vim           # Arch
+sudo zypper install git vim      # openSUSE
 ```
 ---
 
