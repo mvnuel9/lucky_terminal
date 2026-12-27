@@ -92,7 +92,7 @@ terminal_check() {
   fi
 }
 
-# --- Vérifications communes (zsh + Oh My Zsh + powerline + vim) -----------
+# --- Vérifications communes (zsh + Oh My Zsh + oh-my-posh + powerline) -----
 common_checks() {
   if command -v zsh >/dev/null 2>&1; then
     pass "zsh installé : $(command -v zsh)"
@@ -100,35 +100,41 @@ common_checks() {
     fail "zsh installé"
   fi
 
+  if command -v oh-my-posh >/dev/null 2>&1; then
+    pass "oh-my-posh installé : $(command -v oh-my-posh)"
+  else
+    fail "oh-my-posh installé (moteur de prompt)"
+  fi
+
   file_check "Oh My Zsh" "$HOME/.oh-my-zsh"
   file_check "Plugin zsh-syntax-highlighting" "$HOME/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting"
   file_check "Plugin zsh-autosuggestions" "$HOME/.oh-my-zsh/custom/plugins/zsh-autosuggestions"
-  file_check "Thème mvnuel-agnoster" "$HOME/.oh-my-zsh/themes/mvnuel-agnoster.zsh-theme"
+  file_check "Thème Oh My Posh" "$HOME/.config/mvnuel/mvnuel.omp.json"
 
-  if [[ -f "$HOME/.zshrc" ]] && grep -q 'mvnuel-agnoster' "$HOME/.zshrc" 2>/dev/null; then
-    pass "$HOME/.zshrc : présent et pointe sur mvnuel-agnoster"
+  if [[ -f "$HOME/.zshrc" ]] && grep -q 'oh-my-posh init' "$HOME/.zshrc" 2>/dev/null; then
+    pass "$HOME/.zshrc : présent et initialise oh-my-posh"
   elif [[ -f "$HOME/.zshrc" ]]; then
-    fail "$HOME/.zshrc : présent mais ne référence pas mvnuel-agnoster"
+    fail "$HOME/.zshrc : présent mais n'initialise pas oh-my-posh"
   else
     fail "$HOME/.zshrc : absent"
   fi
 
+  # powerline-status + Vim : optionnels (MVNUEL_VIM_POWERLINE=1). Présence
+  # signalée comme info ; absence ne fait pas échouer le diagnostic.
   if command -v pipx >/dev/null 2>&1; then
     if pipx list 2>/dev/null | grep -q powerline-status; then
-      pass "powerline-status : installé (pipx)"
+      log_info "powerline-status : installé (pipx) — support Vim actif."
     else
-      fail "powerline-status : absent de pipx"
+      log_info "powerline-status : absent — support Vim désactivé (optionnel)."
     fi
   else
-    warncheck "pipx introuvable — powerline-status non vérifié"
+    log_info "pipx introuvable — support Vim non vérifié (optionnel)."
   fi
 
   if [[ -f "$HOME/.vimrc" ]] && grep -q 'powerline/bindings/vim' "$HOME/.vimrc" 2>/dev/null; then
-    pass "$HOME/.vimrc : config Powerline présente"
-  elif [[ -f "$HOME/.vimrc" ]]; then
-    fail "$HOME/.vimrc : ne contient pas la config Powerline"
+    log_info "$HOME/.vimrc : config Powerline présente (support Vim actif)."
   else
-    fail "$HOME/.vimrc : absent"
+    log_info "$HOME/.vimrc : config Powerline absente (optionnel)."
   fi
 }
 
