@@ -10,6 +10,8 @@
 #   OHMYZSH_INSTALL_SHA256  SHA256 attendu du script (défaut : vide = pas de vérif).
 #                           Fortement recommandé en CI/production pour fiabiliser
 #                           l'installation face à une modification du script distant.
+#   OHMYPOSH_VERSION        Version du binaire oh-my-posh (défaut : v33.6.1).
+#   OHMYPOSH_SHA256         SHA256 attendu du binaire (défaut : lu dans checksums.txt).
 #
 set -euo pipefail
 
@@ -64,6 +66,9 @@ else
     sh "$installer"
   fi
 fi
+
+log_info "Installation du moteur de prompt oh-my-posh..."
+lucky_install_ohmyposh
 
 echo ""
 log_ok "Étape Terminal terminée."

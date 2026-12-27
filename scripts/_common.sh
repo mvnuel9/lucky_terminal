@@ -89,6 +89,15 @@ lucky_os() {
   esac
 }
 
+# lucky_arch : architecture CPU normalisée (amd64, arm64) ou "unknown".
+lucky_arch() {
+  case "$(uname -m)" in
+    x86_64 | amd64) echo "amd64" ;;
+    aarch64 | arm64) echo "arm64" ;;
+    *) echo "unknown" ;;
+  esac
+}
+
 # --- Distribution Linux & gestionnaire de paquets -------------------------
 # lucky_distro : ID de la distribution (ex. ubuntu, debian, fedora, arch,
 #                opensuse-tumbleweed) ou "unknown".
@@ -140,6 +149,52 @@ lucky_pkg_install() {
       die "Gestionnaire de paquets non supporté (détecté : '$manager'). Attendu : apt, dnf, pacman ou zypper." "$LUCKY_EXIT_UNSUPPORTED_OS"
       ;;
   esac
+}
+
+# lucky_install_ohmyposh
+# Installe le binaire oh-my-posh (moteur de prompt unifié) dans ~/.local/bin,
+# depuis les releases GitHub, avec vérification SHA256 contre checksums.txt.
+# Variables d'environnement :
+#   OHMYPOSH_VERSION   Version/tag à installer (défaut : v33.6.1, épinglée).
+#   OHMYPOSH_SHA256    SHA256 attendu du binaire (défaut : lu dans checksums.txt).
+lucky_install_ohmyposh() {
+  local version="${OHMYPOSH_VERSION:-v33.6.1}"
+  local arch os_name asset base_url
+  arch="$(lucky_arch)"
+  os_name="$(lucky_os)"
+  [[ "$arch" != "unknown" ]] || die "Architecture CPU non supportée pour oh-my-posh : $(uname -m)." "$LUCKY_EXIT_UNSUPPORTED_OS"
+  case "$os_name" in
+    linux) asset="posh-linux-$arch" ;;
+    macos) asset="posh-darwin-$arch" ;;
+    *) die "oh-my-posh non géré sur '$os_name'." "$LUCKY_EXIT_UNSUPPORTED_OS" ;;
+  esac
+
+  base_url="https://github.com/JanDeDobbeleer/oh-my-posh/releases/download/${version}"
+  if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+    log_info "[dry-run] téléchargement de $asset ($base_url) + vérification SHA256"
+    log_info "[dry-run] installation vers $HOME/.local/bin/oh-my-posh"
+    return 0
+  fi
+
+  local tmp_dir expected
+  tmp_dir="$(mktemp -d -t lucky-omp-XXXXXX)"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp_dir'" RETURN
+
+  lucky_download "$base_url/$asset" "$tmp_dir/$asset"
+  lucky_download "$base_url/checksums.txt" "$tmp_dir/checksums.txt"
+
+  expected="${OHMYPOSH_SHA256:-}"
+  if [[ -z "$expected" ]]; then
+    expected="$(awk -v asset="$asset" '$2 == asset { print $1; exit }' "$tmp_dir/checksums.txt")"
+    [[ -n "$expected" ]] || die "Somme SHA256 introuvable pour $asset dans checksums.txt." "$LUCKY_EXIT_GENERIC"
+  fi
+  lucky_verify_sha256 "$tmp_dir/$asset" "$expected"
+
+  lucky_run mkdir -p "$HOME/.local/bin"
+  lucky_run cp "$tmp_dir/$asset" "$HOME/.local/bin/oh-my-posh"
+  lucky_run chmod +x "$HOME/.local/bin/oh-my-posh"
+  log_ok "oh-my-posh installé : $HOME/.local/bin/oh-my-posh ($version)"
 }
 
 # --- Confirmations interactives -----------------------------------------
