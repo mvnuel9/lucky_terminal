@@ -59,13 +59,14 @@ get_version() {
 }
 
 theme_active() {
-  # Renvoie le nom du thème Zsh actif (alias mvnuel-agnoster -> automnale).
-  local active=""
-  if [[ -f "$HOME/.zshrc" ]]; then
-    active="$(grep -m1 -E '^[[:space:]]*ZSH_THEME=' "$HOME/.zshrc" 2>/dev/null | cut -d= -f2- | tr -d '"' | tr -d "'" | tr -d '[:space:]')"
+  # Renvoie le thème actif via le marqueur ~/.config/mvnuel/theme
+  # (défaut : automnale).
+  local marker="$HOME/.config/mvnuel/theme"
+  if [[ -f "$marker" ]]; then
+    tr -d '[:space:]' <"$marker"
+  else
+    echo "automnale"
   fi
-  [[ "$active" == "mvnuel-agnoster" ]] && active="automnale"
-  printf '%s\n' "$active"
 }
 
 theme_help() {
@@ -73,7 +74,7 @@ theme_help() {
 Usage :
   ./lucky-terminal theme list                 # liste les thèmes disponibles
   ./lucky-terminal theme preview <nom>        # affiche la palette d'un thème
-  ./lucky-terminal theme set <nom> [--dry-run]  # active un thème (Zsh)
+  ./lucky-terminal theme set <nom> [--dry-run]  # active un thème (Oh My Posh)
 
 Thèmes disponibles dans themes/ (voir themes/README.md).
 EOF
@@ -92,7 +93,7 @@ theme_list() {
       log_info "  $name"
     fi
   done
-  [[ -n "$active" ]] && log_info "(thème Zsh actif : $active)"
+  [[ -n "$active" ]] && log_info "(thème actif : $active)"
 }
 
 theme_preview() {
@@ -102,19 +103,17 @@ theme_preview() {
     theme_list
     return 0
   fi
-  local zsh_file="${SCRIPT_DIR}/themes/${name}/${name}.zsh-theme"
   local omp_file="${SCRIPT_DIR}/themes/${name}/${name}.omp.json"
-  [[ -f "$zsh_file" ]] || die "Thème inconnu : '$name'." "$LUCKY_EXIT_MISSING_FILE"
+  [[ -f "$omp_file" ]] || die "Thème inconnu : '$name'." "$LUCKY_EXIT_MISSING_FILE"
   log_info "Thème : $name"
   log_info "Palette :"
   local colors color
-  colors="$(grep -oE '#[0-9a-fA-F]{6}' "$zsh_file" 2>/dev/null | tr '[:lower:]' '[:upper:]' | sort -u)"
+  colors="$(grep -oE '#[0-9a-fA-F]{6}' "$omp_file" 2>/dev/null | tr '[:lower:]' '[:upper:]' | sort -u)"
   while IFS= read -r color; do
     if [[ -n "$color" ]]; then
       printf '  %s\n' "$color"
     fi
   done <<<"$colors"
-  [[ -f "$omp_file" ]] && log_info "(variante Oh My Posh disponible : $omp_file)"
 }
 
 theme_set() {
@@ -122,31 +121,24 @@ theme_set() {
   set -- "${LUCKY_REMAINING_ARGS[@]}"
   local name="${1:-}"
   [[ -n "$name" ]] || die "Usage : ./lucky-terminal theme set <nom> [--dry-run]" "$LUCKY_EXIT_USAGE"
-  local src="${SCRIPT_DIR}/themes/${name}/${name}.zsh-theme"
+  local src="${SCRIPT_DIR}/themes/${name}/${name}.omp.json"
   [[ -f "$src" ]] || die "Thème inconnu : '$name'." "$LUCKY_EXIT_MISSING_FILE"
 
-  local dest_dir="$HOME/.oh-my-zsh/themes"
-  local dest="$dest_dir/${name}.zsh-theme"
+  local dest_dir="$HOME/.config/mvnuel"
+  local dest="$dest_dir/mvnuel.omp.json"
   lucky_run mkdir -p "$dest_dir"
+  if [[ -f "$dest" ]]; then
+    local bak="$dest.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
+    lucky_run cp "$dest" "$bak"
+    log_info "    thème précédent sauvegardé : $bak"
+  fi
   lucky_run cp "$src" "$dest"
 
-  if [[ -f "$HOME/.zshrc" ]]; then
-    if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
-      log_info "[dry-run] ZSH_THEME=\"$name\" dans $HOME/.zshrc"
-    else
-      local bak="$HOME/.zshrc.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
-      cp "$HOME/.zshrc" "$bak"
-      awk -v theme="$name" '
-        BEGIN { replaced = 0 }
-        /^[[:space:]]*ZSH_THEME=/ { print "ZSH_THEME=\"" theme "\""; replaced = 1; next }
-        { print }
-        END { if (!replaced) print "ZSH_THEME=\"" theme "\"" }
-      ' "$HOME/.zshrc" >"$HOME/.zshrc.tmp.mvnuel"
-      mv "$HOME/.zshrc.tmp.mvnuel" "$HOME/.zshrc"
-      log_ok "ZSH_THEME=\"$name\" appliqué (sauvegarde : $bak)"
-    fi
+  if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+    log_info "[dry-run] marqueur de thème : $name -> $dest_dir/theme"
   else
-    log_warn "$HOME/.zshrc introuvable — ZSH_THEME non modifié."
+    printf '%s\n' "$name" >"$dest_dir/theme"
+    log_ok "Thème « $name » activé."
   fi
 
   log_info "Relancez zsh (ou ouvrez un nouveau terminal) pour voir le thème."
