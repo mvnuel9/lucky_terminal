@@ -15,7 +15,7 @@ macos/
 │   ├── .vimrc
 │   ├── .zshrc
 │   ├── dircolors
-│   └── mvnuel-agnoster.zsh-theme
+│   └── mvnuel-agnoster.zsh-theme  # ⚠️ legacy (v1.x) — plus utilisé (v2.0.0)
 ├── fonts/
 │   ├── RobotoMono/         # Polices Powerline (TTF)
 │   └── install.sh

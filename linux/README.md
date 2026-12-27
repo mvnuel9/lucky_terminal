@@ -28,7 +28,7 @@ linux/
 │   ├── .vimrc
 │   ├── .zshrc
 │   ├── dircolors
-│   ├── mvnuel-agnoster.zsh-theme
+│   ├── mvnuel-agnoster.zsh-theme   # ⚠️ legacy (v1.x) — plus utilisé (v2.0.0)
 │   ├── terminal_profile.dconf      # profil GNOME Terminal (dconf)
 │   ├── Mvnuel.colorscheme          # Konsole
 │   ├── xfce4-terminal.rc           # xfce4-terminal

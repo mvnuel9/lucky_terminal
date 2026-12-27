@@ -99,8 +99,10 @@ résumé `[OK]` / `[WARN]` / `[ERROR]` par élément :
 
 - shell (`zsh` + shell de connexion par défaut),
 - Oh My Zsh et ses plug-ins (`zsh-syntax-highlighting`, `zsh-autosuggestions`),
-- thème `mvnuel-agnoster`, `~/.zshrc`, `~/.dircolors`,
-- `powerline-status` (pipx), polices Powerline, config Vim,
+- moteur de prompt `oh-my-posh` + thème `~/.config/mvnuel/mvnuel.omp.json`,
+  `~/.zshrc`, `~/.dircolors`,
+- `powerline-status` (pipx) et config Vim (optionnels, informatif),
+- polices Powerline,
 - profil de terminal (GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty ou WezTerm selon ce qui est installé sur Linux ; Terminal.app sur macOS).
 
 Sortie : `0` si aucun échec (les avertissements ne font pas échouer), `1` sinon.
@@ -118,18 +120,20 @@ police RobotoMono Nerd Font et profil Windows Terminal.
 ### `theme` (thèmes interchangeables)
 
 Les variantes de thème vivent dans [`themes/`](../themes/) (`automnale`, `ocean`,
-`foret`). Chaque thème fournit un `.zsh-theme` (Zsh) et un `.omp.json` (Oh My Posh).
+`foret`). Le format unique est `.omp.json` (Oh My Posh), sur les trois OS depuis
+la v2.0.0 ; les `.zsh-theme` (v1.x) sont conservés en legacy, non utilisés.
 
 ```bash
 ./lucky-terminal theme list              # liste les thèmes + thème actif
 ./lucky-terminal theme preview ocean     # affiche la palette d'un thème
-./lucky-terminal theme set ocean         # active un thème (Zsh)
+./lucky-terminal theme set ocean         # active un thème (Oh My Posh)
 ./lucky-terminal theme set ocean --dry-run  # prévisualise sans modifier
 ```
 
-`theme set` copie le `.zsh-theme` dans `~/.oh-my-zsh/themes/` et met à jour
-`ZSH_THEME` dans `~/.zshrc` (avec sauvegarde `.bak.mvnuel-*`). L'activation
-automatique côté Windows/Oh My Posh arrivera avec le point d'entrée PowerShell.
+`theme set` copie le `.omp.json` dans `~/.config/mvnuel/mvnuel.omp.json` (avec
+sauvegarde `.bak.mvnuel-*`) et écrit le marqueur `~/.config/mvnuel/theme`.
+Côté Windows, le point d'entrée PowerShell fait exactement la même chose :
+`pwsh -File .\lucky-terminal.ps1 theme set ocean`.
 
 ### Personnalisation via variables
 
@@ -142,7 +146,7 @@ LUCKY_THEME=ocean ./linux/install_profile.sh --yes
 ```
 
 `LUCKY_THEME` accepte n'importe quel dossier de `themes/` (`automnale`, `ocean`,
-`foret`). Vide = thème par défaut (`mvnuel-agnoster`).
+`foret`). Défaut = `automnale` (repli automatique si le nom est introuvable).
 
 ### Filtrage de l'historique (commandes introuvables)
 
@@ -269,8 +273,10 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | `~/.oh-my-zsh/`                                                             | clone + install         | `install_terminal.sh`   | script officiel Oh My Zsh (URL surchargeable, voir Sécurité). |
 | `~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting/`                      | `git clone --depth=1`   | `install_profile.sh`    | <https://github.com/zsh-users/zsh-syntax-highlighting>        |
 | `~/.oh-my-zsh/custom/plugins/zsh-autosuggestions/`                          | `git clone --depth=1`   | `install_profile.sh`    | <https://github.com/zsh-users/zsh-autosuggestions>            |
-| `~/.oh-my-zsh/themes/mvnuel-agnoster.zsh-theme`                             | copie                   | `install_profile.sh`    | `linux/configs/mvnuel-agnoster.zsh-theme`.                    |
-| `~/.zshrc`                                                                  | copie (écrase)          | `install_profile.sh`    | `linux/configs/.zshrc`.                                       |
+| `~/.local/bin/oh-my-posh`                                                   | copie binaire           | `install_terminal.sh`   | release GitHub épinglée (`OHMYPOSH_VERSION`, SHA256).         |
+| `~/.config/mvnuel/mvnuel.omp.json`                                          | copie                   | `install_profile.sh`    | `themes/<actif>/<actif>.omp.json` (thème Oh My Posh).         |
+| `~/.config/mvnuel/theme`                                                    | écriture                | `install_profile.sh`    | marqueur du thème actif (ex. `automnale`).                    |
+| `~/.zshrc`                                                                  | copie (écrase)          | `install_profile.sh`    | `linux/configs/.zshrc` (initialise oh-my-posh).               |
 | `~/.dircolors`                                                              | copie (écrase)          | `install_profile.sh`    | `linux/configs/dircolors`.                                    |
 | Profil GNOME Terminal `fb358fc9-…-1d25c649e633`                             | `dconf load` + `write`  | `install_profile.sh`    | `linux/configs/terminal_profile.dconf` (devient profil défaut).|
 | `~/.local/share/konsole/Mvnuel.colorscheme`                                 | copie (si Konsole installé) | `install_profile.sh` | `linux/configs/Mvnuel.colorscheme`.                            |
@@ -290,8 +296,10 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | `~/.oh-my-zsh/`                                                             | clone + install         | `install_terminal.sh`   | script officiel Oh My Zsh.                                    |
 | `~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting/`                      | `git clone --depth=1`   | `install_profile.sh`    | mêmes sources qu'en Linux.                                    |
 | `~/.oh-my-zsh/custom/plugins/zsh-autosuggestions/`                          | `git clone --depth=1`   | `install_profile.sh`    | idem.                                                         |
-| `~/.oh-my-zsh/themes/mvnuel-agnoster.zsh-theme`                             | copie                   | `install_profile.sh`    | `macos/configs/mvnuel-agnoster.zsh-theme`.                    |
-| `~/.zshrc`                                                                  | copie (écrase)          | `install_profile.sh`    | `macos/configs/.zshrc`.                                       |
+| `~/.local/bin/oh-my-posh`                                                   | copie binaire           | `install_terminal.sh`   | release GitHub épinglée (`OHMYPOSH_VERSION`, SHA256).         |
+| `~/.config/mvnuel/mvnuel.omp.json`                                          | copie                   | `install_profile.sh`    | `themes/<actif>/<actif>.omp.json` (thème Oh My Posh).         |
+| `~/.config/mvnuel/theme`                                                    | écriture                | `install_profile.sh`    | marqueur du thème actif.                                      |
+| `~/.zshrc`                                                                  | copie (écrase)          | `install_profile.sh`    | `macos/configs/.zshrc` (initialise oh-my-posh).               |
 | `~/.dircolors`, `~/.dircolors.terminal`                                     | copie                   | `install_profile.sh`    | `macos/configs/dircolors{,.terminal}`.                        |
 | `~/Library/Preferences/com.apple.Terminal.plist`                            | merge via `plistlib`    | `install_profile.sh`    | profil « Mvnuel » défini comme défaut + au démarrage.         |
 
@@ -317,10 +325,12 @@ Ces actions affectent la machine **au-delà** du répertoire utilisateur. Elles 
 | OS      | Modification                                                              | Déclenchée par            | Effet                                                  |
 | ------- | ------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------ |
 | Linux   | `sudo <pm> install -y git[-core] zsh curl` (`apt`/`dnf`/`pacman`/`zypper`) | `install_terminal.sh`     | Paquets système requis (Zsh, git, curl).               |
-| Linux   | `sudo <pm> install -y <python> <pip> <pipx> <powerline-fonts>`             | `install_powerline.sh`    | Dépendances Python + polices Powerline (noms adaptés à la distro). |
-| Linux   | `pipx install powerline-status[==<version>]`                              | `install_powerline.sh`    | Module Python utilisateur (pas système).               |
+| Linux   | `sudo <pm> install -y <powerline-fonts>`                                   | `install_powerline.sh`    | Polices Powerline (noms adaptés à la distro).          |
+| Linux   | `sudo <pm> install -y <python> <pip> <pipx>` (si `MVNUEL_VIM_POWERLINE=1`) | `install_powerline.sh`    | Dépendances Python (support Vim, opt-in).              |
+| Linux   | `pipx install powerline-status[==<version>]` (si `MVNUEL_VIM_POWERLINE=1`) | `install_powerline.sh`    | Module Python utilisateur (pas système, opt-in).       |
 | macOS   | `brew install zsh git pipx`                                               | `install_powerline.sh`    | Dépendances Homebrew (formules).                       |
 | macOS   | `pipx install powerline-status[==<version>]`                              | `install_powerline.sh`    | Module Python utilisateur.                             |
+| Linux/macOS | `~/.local/bin/oh-my-posh` (binaire téléchargé, SHA256 vérifié)        | `install_terminal.sh`     | Moteur de prompt unifié (niveau utilisateur).          |
 | Windows | `winget install JanDeDobbeleer.OhMyPosh [--version <X>]`                  | `install_terminal.ps1`    | Installation Oh My Posh à l'échelle utilisateur.       |
 | Windows | `Install-Module Terminal-Icons z PSReadLine -Scope CurrentUser`           | `install_terminal.ps1`    | Modules PowerShell utilisateur.                        |
 | Windows | `Uninstall-Module oh-my-posh` (l'ancien module déprécié)                  | `install_terminal.ps1`    | Nettoyage de l'ancien module avant la version binaire. |
@@ -543,7 +553,12 @@ Variables d’environnement reconnues (toutes optionnelles, valeurs vides = comp
 | `OHMYZSH_INSTALL_SHA256`        | idem                                                                   | Si défini, le script vérifie le SHA256 du fichier téléchargé avant exécution.         |
 | `ZSH_SYNTAX_HIGHLIGHTING_REF`   | `linux/install_profile.sh`, `macos/install_profile.sh`                 | Ref git (branche/tag) de `zsh-syntax-highlighting` (défaut : `master`).               |
 | `ZSH_AUTOSUGGESTIONS_REF`       | idem                                                                   | Ref git (branche/tag) de `zsh-autosuggestions` (défaut : `master`).                   |
+| `OHMYPOSH_VERSION`              | `linux/install_terminal.sh`, `macos/install_terminal.sh`               | Version épinglée du binaire oh-my-posh (défaut : `v33.6.1`).                          |
+| `OHMYPOSH_SHA256`               | idem                                                                   | SHA256 attendu du binaire (défaut : lu dans `checksums.txt` de la release).           |
 | `POWERLINE_STATUS_VERSION`      | `linux/install_powerline.sh`, `macos/install_powerline.sh`             | Si défini, `pipx install powerline-status==$VERSION`.                                 |
+| `MVNUEL_VIM_POWERLINE`          | `linux/install_powerline.sh`                                           | `=1` installe pipx + powerline-status + `~/.vimrc` (support Vim, défaut : `0`).       |
+| `MVNUEL_ENABLE_BASH`            | `linux/install_profile.sh`                                             | `=1` configure le prompt oh-my-posh dans `~/.bashrc`.                                 |
+| `MVNUEL_ENABLE_FISH`            | `linux/install_profile.sh`                                             | `=1` configure le prompt oh-my-posh dans `~/.config/fish/config.fish`.                |
 | `LUCKY_ALLOW_HTTP`              | tout script Bash utilisant les helpers                                 | `=1` pour autoriser les URLs `http://` (fortement déconseillé).                       |
 
 Côté Windows, l’installer PowerShell accepte `-OhMyPoshVersion` (ou `$env:OHMYPOSH_VERSION`) pour transmettre `--version` à `winget install JanDeDobbeleer.OhMyPosh`.
@@ -561,3 +576,50 @@ POWERLINE_STATUS_VERSION="2.8.4" \
 Les helpers sous-jacents (`lucky_download`, `lucky_verify_sha256`, etc.) vivent dans `scripts/_common.sh` et sont disponibles pour tout nouveau script Bash du dépôt.
 
 ---
+
+---
+
+## 🚀 Migration v1.x → v2.0.0 (moteur de prompt unifié Oh My Posh)
+
+La v2.0.0 remplace le moteur de prompt Zsh (`mvnuel-agnoster`, Oh My Zsh) par
+**oh-my-posh** sur Linux/macOS. Windows était déjà sur oh-my-posh : il ne change
+pas. Le framework Oh My Zsh reste installé (plugins `git`,
+`zsh-syntax-highlighting`, `zsh-autosuggestions`).
+
+### Ce qui change
+
+| Avant (v1.x)                              | Après (v2.0.0)                                 |
+| ----------------------------------------- | ---------------------------------------------- |
+| Prompt rendu par `ZSH_THEME="mvnuel-agnoster"` (`.zsh-theme`) | Prompt rendu par `oh-my-posh init zsh` (`.omp.json`) |
+| Thème : `~/.oh-my-zsh/themes/*.zsh-theme` | Thème : `~/.config/mvnuel/mvnuel.omp.json`     |
+| `lucky-terminal theme set` réécrit `ZSH_THEME` | `theme set` copie le `.omp.json` + marqueur `~/.config/mvnuel/theme` |
+| powerline-status installé par défaut (Vim) | opt-in via `MVNUEL_VIM_POWERLINE=1`            |
+
+### Migration manuelle (si tu ne réinstalles pas)
+
+```bash
+# 1. Installe le binaire oh-my-posh (épinglé + SHA256)
+bash linux/install_terminal.sh
+
+# 2. Réapplique le profil (copie le nouveau ~/.zshrc + le .omp.json)
+bash linux/install_profile.sh --yes
+
+# 3. Recharge
+exec zsh
+```
+
+> Ton ancien `~/.zshrc` (avec `ZSH_THEME`) est conservé en
+> `~/.zshrc.bak.mvnuel-*` uniquement si tu passes par `theme set` / rollback ;
+> `install_profile.sh` l'écrase sans sauvegarde (comme en v1.x). Fais ta propre
+> copie avant si besoin.
+
+### Shells additionnels (opt-in)
+
+```bash
+MVNUEL_ENABLE_BASH=1 MVNUEL_ENABLE_FISH=1 bash linux/install_profile.sh --yes
+```
+
+configure respectivement `~/.bashrc` et `~/.config/fish/config.fish` avec
+l'initialisation oh-my-posh. Le shell de connexion reste zsh.
+
+Le guide détaillé est dans [`RELEASE_NOTES/v2.0.0.md`](../RELEASE_NOTES/v2.0.0.md).
