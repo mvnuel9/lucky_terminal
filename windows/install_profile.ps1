@@ -48,7 +48,20 @@ $profileSource = Join-Path -Path $configsDir -ChildPath "Microsoft.PowerShell_pr
 
 $themeTargetDir = Join-Path -Path $HOME -ChildPath ".config\mvnuel"
 $themeTarget = Join-Path -Path $themeTargetDir -ChildPath "mvnuel.omp.json"
-$themeSource = Join-Path -Path $configsDir -ChildPath "mvnuel.omp.json"
+
+# Thème Oh My Posh : $env:LUCKY_THEME (ex. ocean, foret) ou le défaut (automnale).
+# Source unique : themes/ (même format que Linux/macOS/Windows).
+$repoRoot = Split-Path -Parent $scriptDir
+$themeName = $env:LUCKY_THEME
+if ([string]::IsNullOrWhiteSpace($themeName)) {
+    $themeName = "automnale"
+}
+$themeSource = Join-Path -Path $repoRoot -ChildPath "themes\$themeName\$themeName.omp.json"
+if (-not (Test-Path -LiteralPath $themeSource)) {
+    Write-Warning "LUCKY_THEME=$themeName introuvable : $themeSource (repli sur automnale)."
+    $themeName = "automnale"
+    $themeSource = Join-Path -Path $repoRoot -ChildPath "themes\automnale\automnale.omp.json"
+}
 
 $terminalSource = Join-Path -Path $configsDir -ChildPath "windows-terminal-settings.json"
 $terminalTargets = @(
@@ -61,9 +74,10 @@ if (-not (Test-Path -LiteralPath $profileSource)) {
 }
 
 Write-Host "==> Copie du theme Oh My Posh..."
-Invoke-LuckyAction -Message "Copie du theme vers $themeTarget" -Action {
+Invoke-LuckyAction -Message "Copie du theme $themeName vers $themeTarget" -Action {
     Ensure-Dir -Path $themeTargetDir
     Copy-Item -LiteralPath $themeSource -Destination $themeTarget -Force
+    Set-Content -LiteralPath (Join-Path -Path $themeTargetDir -ChildPath "theme") -Value $themeName -NoNewline
 }
 
 Write-Host "==> Sauvegarde et installation du profil PowerShell..."
