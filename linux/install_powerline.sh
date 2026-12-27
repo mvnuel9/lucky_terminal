@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 #
-# Étape 1/3 Linux : installe les dépendances (apt/dnf/pacman/zypper),
-# pipx + powerline-status, les polices Powerline, et la config Vim.
+# Étape 1/3 Linux : installe les polices Powerline (dépendances selon le
+# gestionnaire apt/dnf/pacman/zypper) et, en option, powerline-status + Vim.
 #
 # Usage : depuis la racine du dépôt —  ./linux/install_powerline.sh
 #
 # Variables d'environnement (avancé) :
+#   MVNUEL_VIM_POWERLINE       "1" pour installer powerline-status (pipx) + la
+#                              config Vim (~/.vimrc). Défaut : "0" (désactivé).
 #   POWERLINE_STATUS_VERSION   Version pipx (défaut : vide = dernière).
 #                              Ex. 2.8.4 pour épingler : `pipx install powerline-status==2.8.4`.
 #
@@ -32,37 +34,73 @@ DISTRO="$(lucky_distro)"
 
 log_info "=== Installation Powerline (Linux / $DISTRO) ==="
 
-log_info "[1/4] Installation des dépendances via $PKG_MANAGER..."
+MVNUEL_VIM_POWERLINE="${MVNUEL_VIM_POWERLINE:-0}"
+
+log_info "[1/4] Installation des polices via $PKG_MANAGER (dépendances Python si support Vim)..."
 case "$PKG_MANAGER" in
-  apt) lucky_pkg_install python3-full python3-pip pipx fonts-powerline ;;
-  dnf) lucky_pkg_install python3 python3-pip pipx powerline-fonts ;;
-  pacman) lucky_pkg_install python python-pip python-pipx powerline-fonts ;;
-  zypper) lucky_pkg_install python3 python3-pip python3-pipx powerline-fonts ;;
+  apt)
+    if [[ "$MVNUEL_VIM_POWERLINE" == "1" ]]; then
+      lucky_pkg_install python3-full python3-pip pipx fonts-powerline
+    else
+      lucky_pkg_install fonts-powerline
+    fi
+    ;;
+  dnf)
+    if [[ "$MVNUEL_VIM_POWERLINE" == "1" ]]; then
+      lucky_pkg_install python3 python3-pip pipx powerline-fonts
+    else
+      lucky_pkg_install powerline-fonts
+    fi
+    ;;
+  pacman)
+    if [[ "$MVNUEL_VIM_POWERLINE" == "1" ]]; then
+      lucky_pkg_install python python-pip python-pipx powerline-fonts
+    else
+      lucky_pkg_install powerline-fonts
+    fi
+    ;;
+  zypper)
+    if [[ "$MVNUEL_VIM_POWERLINE" == "1" ]]; then
+      lucky_pkg_install python3 python3-pip python3-pipx powerline-fonts
+    else
+      lucky_pkg_install powerline-fonts
+    fi
+    ;;
   *) die "Gestionnaire non géré : $PKG_MANAGER" "$LUCKY_EXIT_UNSUPPORTED_OS" ;;
 esac
 
-log_info "[2/4] Configuration de pipx (PATH utilisateur)..."
-lucky_run pipx ensurepath
+if [[ "$MVNUEL_VIM_POWERLINE" == "1" ]]; then
+  log_info "[2/4] Configuration de pipx (PATH utilisateur)..."
+  lucky_run pipx ensurepath
 
-export PATH="$HOME/.local/bin:$PATH"
+  export PATH="$HOME/.local/bin:$PATH"
 
-log_info "[3/4] Installation de powerline-status via pipx..."
-POWERLINE_STATUS_VERSION="${POWERLINE_STATUS_VERSION:-}"
-if [[ -n "$POWERLINE_STATUS_VERSION" ]]; then
-  log_info "    version épinglée : $POWERLINE_STATUS_VERSION"
-  lucky_run pipx install "powerline-status==$POWERLINE_STATUS_VERSION"
+  log_info "    Installation de powerline-status via pipx..."
+  POWERLINE_STATUS_VERSION="${POWERLINE_STATUS_VERSION:-}"
+  if [[ -n "$POWERLINE_STATUS_VERSION" ]]; then
+    log_info "    version épinglée : $POWERLINE_STATUS_VERSION"
+    lucky_run pipx install "powerline-status==$POWERLINE_STATUS_VERSION"
+  else
+    lucky_run pipx install powerline-status
+  fi
 else
-  lucky_run pipx install powerline-status
+  log_info "[2/4] Support Vim désactivé (MVNUEL_VIM_POWERLINE=0) — pipx + powerline-status ignorés."
 fi
 
-log_info "[4/4] Configuration Vim + polices..."
-lucky_run cp "${SCRIPT_DIR}/configs/.vimrc" "$HOME/.vimrc"
+log_info "[3/4] Copie des polices dans ~/.fonts..."
 lucky_run mkdir -p "$HOME/.fonts"
 lucky_run cp -a "${SCRIPT_DIR}/fonts/." "$HOME/.fonts/"
 if command -v fc-cache >/dev/null 2>&1; then
   lucky_run fc-cache -fv "$HOME/.fonts/"
 else
   log_warn "fc-cache introuvable — le cache des polices ne sera pas rafraîchi."
+fi
+
+log_info "[4/4] Configuration Vim (~/.vimrc)..."
+if [[ "$MVNUEL_VIM_POWERLINE" == "1" ]]; then
+  lucky_run cp "${SCRIPT_DIR}/configs/.vimrc" "$HOME/.vimrc"
+else
+  log_info "    ignorée (MVNUEL_VIM_POWERLINE=0)."
 fi
 
 echo ""
