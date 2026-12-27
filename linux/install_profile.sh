@@ -171,6 +171,55 @@ else
   log_info "    WezTerm : non détecté — ignoré."
 fi
 
+# --- Shells additionnels (Bash / Fish, opt-in) ---------------------------
+# MVNUEL_ENABLE_BASH=1 / MVNUEL_ENABLE_FISH=1 : configure le prompt oh-my-posh
+# pour ces shells. Le shell de connexion reste zsh (bascule ci-dessous).
+if [[ "${MVNUEL_ENABLE_BASH:-0}" == "1" ]]; then
+  if command -v bash >/dev/null 2>&1; then
+    log_info "    Bash : initialisation oh-my-posh ajoutée à ~/.bashrc..."
+    # SC2016 : la ligne est écrite littéralement dans ~/.bashrc (non évaluée ici).
+    # shellcheck disable=SC2016
+    bash_line='eval "$(oh-my-posh init bash --config ~/.config/mvnuel/mvnuel.omp.json)"'
+    if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+      log_info "[dry-run] append à $HOME/.bashrc : $bash_line"
+    else
+      [[ -f "$HOME/.bashrc" ]] && lucky_run cp "$HOME/.bashrc" "$HOME/.bashrc.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
+      if ! grep -qF 'oh-my-posh init bash' "$HOME/.bashrc" 2>/dev/null; then
+        {
+          echo ""
+          echo "# Lucky Terminal : prompt oh-my-posh (ajouté par install_profile.sh)"
+          echo "$bash_line"
+        } >>"$HOME/.bashrc"
+      fi
+      log_info "    ~/.bashrc configuré."
+    fi
+  else
+    log_warn "MVNUEL_ENABLE_BASH=1 mais bash introuvable — ignoré."
+  fi
+fi
+
+if [[ "${MVNUEL_ENABLE_FISH:-0}" == "1" ]]; then
+  if command -v fish >/dev/null 2>&1; then
+    log_info "    Fish : initialisation oh-my-posh ajoutée à ~/.config/fish/config.fish..."
+    fish_line='oh-my-posh init fish --config ~/.config/mvnuel/mvnuel.omp.json | source'
+    if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+      log_info "[dry-run] append à $HOME/.config/fish/config.fish : $fish_line"
+    else
+      [[ -f "$HOME/.config/fish/config.fish" ]] && lucky_run cp "$HOME/.config/fish/config.fish" "$HOME/.config/fish/config.fish.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
+      lucky_run mkdir -p "$HOME/.config/fish"
+      if ! grep -qF 'oh-my-posh init fish' "$HOME/.config/fish/config.fish" 2>/dev/null; then
+        {
+          echo "# Lucky Terminal : prompt oh-my-posh (ajouté par install_profile.sh)"
+          echo "$fish_line"
+        } >>"$HOME/.config/fish/config.fish"
+      fi
+      log_info "    ~/.config/fish/config.fish configuré."
+    fi
+  else
+    log_warn "MVNUEL_ENABLE_FISH=1 mais fish introuvable — ignoré."
+  fi
+fi
+
 log_info "[+] Bascule du shell par défaut vers zsh..."
 lucky_run chsh -s "$(command -v zsh)"
 
