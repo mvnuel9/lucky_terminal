@@ -98,7 +98,7 @@ fi
 
 log_info "[4/4] Configuration Vim (~/.vimrc)..."
 if [[ "$MVNUEL_VIM_POWERLINE" == "1" ]]; then
-  lucky_run cp "${SCRIPT_DIR}/configs/.vimrc" "$HOME/.vimrc"
+  lucky_backup_copy "${SCRIPT_DIR}/configs/.vimrc" "$HOME/.vimrc"
 else
   log_info "    ignorée (MVNUEL_VIM_POWERLINE=0)."
 fi

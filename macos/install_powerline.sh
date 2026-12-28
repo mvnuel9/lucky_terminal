@@ -57,7 +57,7 @@ fi
 
 if [[ -f "${CONFIGS}/.vimrc" ]]; then
   log_info "    Configuration Vim (macos/configs/.vimrc)..."
-  lucky_run cp "${CONFIGS}/.vimrc" "${HOME}/.vimrc"
+  lucky_backup_copy "${CONFIGS}/.vimrc" "${HOME}/.vimrc"
 fi
 
 log_info "[4/4] Polices Roboto Mono Powerline → ~/Library/Fonts ..."

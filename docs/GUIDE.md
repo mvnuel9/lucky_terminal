@@ -261,13 +261,13 @@ publiée sur GitHub, un message propose de lancer `lucky-terminal update`.
 
 ## 🏠 Empreinte sur ton `$HOME`
 
-Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans ton répertoire utilisateur. Tout fichier déjà présent est **sauvegardé** sous la forme `<chemin>.bak.mvnuel-<YYYYMMDD-HHMMSS>` (Bash) ou `<chemin>.bak.mvnuel.<yyyyMMdd-HHmmss>` (PowerShell) avant écrasement.
+Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans ton répertoire utilisateur. Tout fichier de configuration déjà présent et différent est **sauvegardé** sous la forme `<chemin>.bak.mvnuel-<YYYYMMDD-HHMMSS>` (Bash) ou `<chemin>.bak.mvnuel.<yyyyMMdd-HHmmss>` (PowerShell) avant écrasement.
 
 ### Linux (`linux/install.sh`)
 
 | Cible                                                                       | Action                  | Posée par               | Source / contenu                                              |
 | --------------------------------------------------------------------------- | ----------------------- | ----------------------- | ------------------------------------------------------------- |
-| `~/.vimrc`                                                                  | copie (écrase)          | `install_powerline.sh`  | `linux/configs/.vimrc` (charge `powerline-status`).           |
+| `~/.vimrc`                                                                  | sauvegarde + copie      | `install_powerline.sh`  | `linux/configs/.vimrc` (charge `powerline-status`).           |
 | `~/.fonts/`                                                                 | `mkdir -p`              | `install_powerline.sh`  | dossier de polices utilisateur.                               |
 | `~/.fonts/RobotoMono/`                                                      | copie récursive         | `install_powerline.sh`  | `linux/fonts/RobotoMono` (Roboto Mono for Powerline TTF).     |
 | `~/.oh-my-zsh/`                                                             | clone + install         | `install_terminal.sh`   | script officiel Oh My Zsh (URL surchargeable, voir Sécurité). |
@@ -276,8 +276,8 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | `~/.local/bin/oh-my-posh`                                                   | copie binaire           | `install_terminal.sh`   | release GitHub épinglée (`OHMYPOSH_VERSION`, SHA256).         |
 | `~/.config/mvnuel/mvnuel.omp.json`                                          | copie                   | `install_profile.sh`    | `themes/<actif>/<actif>.omp.json` (thème Oh My Posh).         |
 | `~/.config/mvnuel/theme`                                                    | écriture                | `install_profile.sh`    | marqueur du thème actif (ex. `automnale`).                    |
-| `~/.zshrc`                                                                  | copie (écrase)          | `install_profile.sh`    | `linux/configs/.zshrc` (initialise oh-my-posh).               |
-| `~/.dircolors`                                                              | copie (écrase)          | `install_profile.sh`    | `linux/configs/dircolors`.                                    |
+| `~/.zshrc`                                                                  | sauvegarde + copie      | `install_profile.sh`    | `linux/configs/.zshrc` (initialise oh-my-posh).               |
+| `~/.dircolors`                                                              | sauvegarde + copie      | `install_profile.sh`    | `linux/configs/dircolors`.                                    |
 | Profil GNOME Terminal `fb358fc9-…-1d25c649e633`                             | `dconf load` + `write`  | `install_profile.sh`    | `linux/configs/terminal_profile.dconf` (devient profil défaut).|
 | `~/.local/share/konsole/Mvnuel.colorscheme`                                 | copie (si Konsole installé) | `install_profile.sh` | `linux/configs/Mvnuel.colorscheme`.                            |
 | `~/.config/xfce4/terminal/terminalrc`                                       | append (avec backup, si xfce4-terminal installé) | `install_profile.sh` | `linux/configs/xfce4-terminal.rc`. |
@@ -290,7 +290,7 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 
 | Cible                                                                       | Action                  | Posée par               | Source / contenu                                              |
 | --------------------------------------------------------------------------- | ----------------------- | ----------------------- | ------------------------------------------------------------- |
-| `~/.vimrc`                                                                  | copie (écrase)          | `install_powerline.sh`  | `macos/configs/.vimrc`.                                       |
+| `~/.vimrc`                                                                  | sauvegarde + copie      | `install_powerline.sh`  | `macos/configs/.vimrc`.                                       |
 | `~/Library/Fonts/RobotoMono/`                                               | copie récursive         | `install_powerline.sh`  | `macos/fonts/RobotoMono`.                                     |
 | `~/.aliases`, `~/.functions`                                                | `touch` (placeholders)  | `install_terminal.sh`   | fichiers vides destinés à tes ajouts perso.                   |
 | `~/.oh-my-zsh/`                                                             | clone + install         | `install_terminal.sh`   | script officiel Oh My Zsh.                                    |
@@ -299,8 +299,8 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | `~/.local/bin/oh-my-posh`                                                   | copie binaire           | `install_terminal.sh`   | release GitHub épinglée (`OHMYPOSH_VERSION`, SHA256).         |
 | `~/.config/mvnuel/mvnuel.omp.json`                                          | copie                   | `install_profile.sh`    | `themes/<actif>/<actif>.omp.json` (thème Oh My Posh).         |
 | `~/.config/mvnuel/theme`                                                    | écriture                | `install_profile.sh`    | marqueur du thème actif.                                      |
-| `~/.zshrc`                                                                  | copie (écrase)          | `install_profile.sh`    | `macos/configs/.zshrc` (initialise oh-my-posh).               |
-| `~/.dircolors`, `~/.dircolors.terminal`                                     | copie                   | `install_profile.sh`    | `macos/configs/dircolors{,.terminal}`.                        |
+| `~/.zshrc`                                                                  | sauvegarde + copie      | `install_profile.sh`    | `macos/configs/.zshrc` (initialise oh-my-posh).               |
+| `~/.dircolors`, `~/.dircolors.terminal`                                     | sauvegarde + copie      | `install_profile.sh`    | `macos/configs/dircolors{,.terminal}`.                        |
 | `~/Library/Preferences/com.apple.Terminal.plist`                            | merge via `plistlib`    | `install_profile.sh`    | profil « Mvnuel » défini comme défaut + au démarrage.         |
 
 > macOS ne déclenche **pas** de `chsh` : Zsh est déjà le shell de login par défaut depuis Catalina.
@@ -609,9 +609,8 @@ exec zsh
 ```
 
 > Ton ancien `~/.zshrc` (avec `ZSH_THEME`) est conservé en
-> `~/.zshrc.bak.mvnuel-*` uniquement si tu passes par `theme set` / rollback ;
-> `install_profile.sh` l'écrase sans sauvegarde (comme en v1.x). Fais ta propre
-> copie avant si besoin.
+> `~/.zshrc.bak.mvnuel-*` par `install_profile.sh` (depuis la v2.0.1). Restaure-le
+> avec `./lucky-terminal rollback ~/.zshrc`.
 
 ### Shells additionnels (opt-in)
 

@@ -36,6 +36,7 @@ $RECYCLE.BIN/
 *.swn
 *.bak
 .cursor/
+CLAUDE.md
 
 # ──────────────── Backups générés par les scripts d'install ────────────────
 *.bak.mvnuel.*

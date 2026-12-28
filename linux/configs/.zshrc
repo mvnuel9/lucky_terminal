@@ -110,8 +110,8 @@ fi
 
 alias cls="clear"
 
-source ~/.aliases
-source ~/.functions
+[[ -f ~/.aliases ]] && source ~/.aliases
+[[ -f ~/.functions ]] && source ~/.functions
 
 # --- Lucky Terminal : notification de mise à jour (1x/jour, désactivable) ---
 _lucky_update_check() {

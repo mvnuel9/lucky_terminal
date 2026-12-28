@@ -61,10 +61,12 @@ clone_omz_plugin() {
 clone_omz_plugin "https://github.com/zsh-users/zsh-syntax-highlighting.git" "$ZSH_SYNTAX_HIGHLIGHTING_REF"
 clone_omz_plugin "https://github.com/zsh-users/zsh-autosuggestions.git" "$ZSH_AUTOSUGGESTIONS_REF"
 
+lucky_ensure_ohmyposh
+
 log_info "[2/3] Copie des configs macOS (.zshrc, dircolors, thème Oh My Posh)..."
-lucky_run cp "${CONFIGS}/.zshrc" "${HOME}/.zshrc"
-lucky_run cp "${CONFIGS}/dircolors" "${HOME}/.dircolors"
-lucky_run cp "${CONFIGS}/dircolors.terminal" "${HOME}/.dircolors.terminal"
+lucky_backup_copy "${CONFIGS}/.zshrc" "${HOME}/.zshrc"
+lucky_backup_copy "${CONFIGS}/dircolors" "${HOME}/.dircolors"
+lucky_backup_copy "${CONFIGS}/dircolors.terminal" "${HOME}/.dircolors.terminal"
 
 # Thème Oh My Posh : LUCKY_THEME (ex. ocean, foret) ou le défaut (automnale).
 LUCKY_THEME="${LUCKY_THEME:-automnale}"

@@ -55,6 +55,10 @@ if [[ -d "${HOME}/.oh-my-zsh" ]]; then
   log_info "~/.oh-my-zsh existe déjà — installation Oh My Zsh ignorée."
 else
   log_info "Installation d'Oh My Zsh depuis : $OHMYZSH_INSTALL_URL"
+  # Sans ces variables, l'installeur ouvre zsh et bloque les étapes suivantes.
+  # Le changement de shell est fait par install_profile.sh.
+  export RUNZSH=no
+  export CHSH=no
   tmp_dir="$(mktemp -d -t lucky-ohmyzsh-XXXXXX)"
   # shellcheck disable=SC2064
   trap "rm -rf '$tmp_dir'" EXIT
@@ -66,6 +70,9 @@ else
     sh "$installer"
   fi
 fi
+
+log_info "Fichiers placeholders pour ~/.zshrc (~/.aliases, ~/.functions)..."
+lucky_run touch "${HOME}/.aliases" "${HOME}/.functions"
 
 log_info "Installation du moteur de prompt oh-my-posh..."
 lucky_install_ohmyposh
