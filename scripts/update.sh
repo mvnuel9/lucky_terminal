@@ -25,7 +25,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 CHECK_ONLY=0
 parse_common_args "$@"
-set -- "${LUCKY_REMAINING_ARGS[@]}"
+set -- ${LUCKY_REMAINING_ARGS[@]+"${LUCKY_REMAINING_ARGS[@]}"}
 for arg in "$@"; do
   case "$arg" in
     --check) CHECK_ONLY=1 ;;

@@ -19,7 +19,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 . "${SCRIPT_DIR}/_common.sh"
 
 parse_common_args "$@"
-set -- "${LUCKY_REMAINING_ARGS[@]}"
+set -- ${LUCKY_REMAINING_ARGS[@]+"${LUCKY_REMAINING_ARGS[@]}"}
 
 LIST_ONLY=0
 for arg in "$@"; do

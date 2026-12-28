@@ -118,7 +118,7 @@ theme_preview() {
 
 theme_set() {
   parse_common_args "$@"
-  set -- "${LUCKY_REMAINING_ARGS[@]}"
+  set -- ${LUCKY_REMAINING_ARGS[@]+"${LUCKY_REMAINING_ARGS[@]}"}
   local name="${1:-}"
   [[ -n "$name" ]] || die "Usage : ./lucky-terminal theme set <nom> [--dry-run]" "$LUCKY_EXIT_USAGE"
   local src="${SCRIPT_DIR}/themes/${name}/${name}.omp.json"

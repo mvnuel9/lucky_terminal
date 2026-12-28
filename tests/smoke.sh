@@ -9,6 +9,8 @@
 #   2. `<script> --help` renvoie 0 pour chaque script utilisateur de l'OS courant.
 #   3. `<script> --dry-run --yes` renvoie 0 sur purge_zsh / uninstall de l'OS courant.
 #   4. `theme list|preview|set --dry-run` fonctionne (moteur Oh My Posh).
+#   5. Non-régression : install_profile lancé deux fois dans un HOME factice
+#      (commandes système simulées), et quelques contrôles statiques.
 #
 # Usage :
 #   ./tests/smoke.sh                          # auto-détection OS
@@ -101,7 +103,7 @@ rel_path() {
 }
 
 # --- 1) Syntax check sur tous les *.sh versionnés (+ lucky-terminal) --------
-log_info "[1/4] bash -n sur les scripts *.sh..."
+log_info "[1/5] bash -n sur les scripts *.sh..."
 SH_FILES=()
 if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse >/dev/null 2>&1; then
   while IFS= read -r line; do
@@ -122,7 +124,7 @@ else
 fi
 
 # --- 2) --help exit 0 --------------------------------------------------------
-log_info "[2/4] --help sur les scripts utilisateur..."
+log_info "[2/5] --help sur les scripts utilisateur..."
 
 HELP_TARGETS_COMMON=("lucky-terminal" "scripts/lint.sh" "scripts/bundle.sh" "scripts/release.sh" "scripts/doctor.sh" "scripts/rollback.sh" "scripts/update.sh")
 
@@ -165,9 +167,9 @@ done
 
 # --- 3) --dry-run --yes sur purge/uninstall ----------------------------------
 if [[ "$SKIP_DRY_RUN" -eq 1 ]]; then
-  log_info "[3/4] --dry-run --yes SKIPPED (--skip-dry-run)"
+  log_info "[3/5] --dry-run --yes SKIPPED (--skip-dry-run)"
 else
-  log_info "[3/4] --dry-run --yes sur purge/uninstall..."
+  log_info "[3/5] --dry-run --yes sur purge/uninstall..."
   case "$TARGET_OS" in
     linux)
       DRY_TARGETS=(
@@ -193,7 +195,7 @@ else
 fi
 
 # --- 4) theme (moteur Oh My Posh) ------------------------------------------
-log_info "[4/4] theme (Oh My Posh)..."
+log_info "[4/5] theme (Oh My Posh)..."
 
 run_test "theme list" bash "${REPO_ROOT}/lucky-terminal" theme list
 run_test "theme preview automnale" bash "${REPO_ROOT}/lucky-terminal" theme preview automnale
@@ -208,6 +210,85 @@ if [[ "$theme_set_out" == *"mvnuel.omp.json"* ]]; then
   record "theme set cible ~/.config/mvnuel/mvnuel.omp.json" 0
 else
   record "theme set cible ~/.config/mvnuel/mvnuel.omp.json" 1
+fi
+
+# --- 5) non-régression (HOME factice) ---------------------------------------
+log_info "[5/5] non-régression installation..."
+
+check() {
+  # check "label" cmd args... : PASS si la commande réussit.
+  local label="$1"
+  shift
+  local rc=0
+  "$@" >/dev/null 2>&1 || rc=$?
+  record "$label" "$rc"
+}
+
+count_is() {
+  # count_is <attendu> <motif fixe> <fichier>
+  [[ "$({ grep -oF -- "$2" "$3" 2>/dev/null || true; } | wc -l | tr -d ' ')" -eq "$1" ]]
+}
+
+no_match() {
+  ! grep -qE -- "$1" "${@:2}"
+}
+
+check "aliases/functions optionnels dans .zshrc" no_match '^[[:space:]]*source ~/\.(aliases|functions)' \
+  "${REPO_ROOT}/linux/configs/.zshrc" "${REPO_ROOT}/macos/configs/.zshrc"
+check "Oh My Zsh sans ouverture de zsh (linux)" grep -q '^ *export RUNZSH=no' "${REPO_ROOT}/linux/install_terminal.sh"
+check "tableaux vides protégés (Bash 3.2)" no_match 'set -- "\$\{LUCKY_REMAINING_ARGS\[@\]\}"$' \
+  "${REPO_ROOT}/lucky-terminal" "${REPO_ROOT}/scripts/update.sh" "${REPO_ROOT}/scripts/rollback.sh"
+
+if [[ "$TARGET_OS" != "$(lucky_os)" ]] || [[ "$TARGET_OS" == "unknown" ]]; then
+  log_warn "SKIP  installation factice (OS ciblé différent de l'hôte)"
+else
+  sandbox="$(mktemp -d -t lucky-smoke-install-XXXXXX)"
+  fake_home="$sandbox/home"
+  stubs="$sandbox/bin"
+  mkdir -p "$stubs" "$fake_home/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting" \
+    "$fake_home/.oh-my-zsh/custom/plugins/zsh-autosuggestions"
+
+  # Commandes neutralisées : rien ne doit toucher au système ni au réseau.
+  for cmd in chsh zsh curl wget konsole alacritty kitty wezterm xfce4-terminal; do
+    printf '#!/bin/sh\nexit 0\n' >"$stubs/$cmd"
+  done
+  cat >"$stubs/dconf" <<EOF
+#!/bin/sh
+list="$sandbox/dconf.list"
+case "\$1 \$2" in
+  "read /org/gnome/terminal/legacy/profiles:/list") cat "\$list" 2>/dev/null || true ;;
+  "write /org/gnome/terminal/legacy/profiles:/list") printf '%s\n' "\$3" >"\$list" ;;
+  load*) cat >/dev/null ;;
+esac
+EOF
+  chmod +x "$stubs"/*
+
+  run_profile() {
+    HOME="$fake_home" PATH="$stubs:/usr/bin:/bin" /bin/bash "${REPO_ROOT}/${TARGET_OS}/install_profile.sh" --yes "$@"
+  }
+
+  # oh-my-posh absent (mise à jour depuis v1.x) : son installation doit être prévue.
+  omp_out="$(run_profile --dry-run 2>&1)"
+  check "install_profile installe oh-my-posh s'il manque" grep -q 'posh-' <<<"$omp_out"
+
+  printf '#!/bin/sh\nexit 0\n' >"$stubs/oh-my-posh"
+  chmod +x "$stubs/oh-my-posh"
+  printf '%s\n' '# reglage-perso' >"$fake_home/.zshrc"
+
+  run_test "install_profile (1er passage)" run_profile
+  run_test "install_profile (2e passage)" run_profile
+
+  backups=("$fake_home"/.zshrc.bak.mvnuel-*)
+  check "~/.zshrc personnel sauvegardé" grep -q 'reglage-perso' "${backups[0]}"
+  check "une seule sauvegarde après réinstallation" test "${#backups[@]}" -eq 1 -a -f "${backups[0]}"
+
+  if [[ "$TARGET_OS" == "linux" ]]; then
+    check "profil GNOME sans doublon" count_is 1 'fb358fc9-49ea-4252-ad34-1d25c649e633' "$sandbox/dconf.list"
+    check "bloc xfce4 sans doublon" count_is 1 '[Configuration]' "$fake_home/.config/xfce4/terminal/terminalrc"
+  fi
+
+  run_test "rollback sans argument" env HOME="$fake_home" /bin/bash "${REPO_ROOT}/scripts/rollback.sh"
+  rm -rf "$sandbox"
 fi
 
 echo ""

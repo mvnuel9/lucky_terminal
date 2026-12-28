@@ -219,7 +219,7 @@ confirm() {
 #
 # Usage :
 #   parse_common_args "$@"
-#   set -- "${LUCKY_REMAINING_ARGS[@]}"    # restaure $@ avec les args restants
+#   set -- ${LUCKY_REMAINING_ARGS[@]+"${LUCKY_REMAINING_ARGS[@]}"}  # restaure $@ avec les args restants
 LUCKY_AUTO_YES=0
 LUCKY_VERBOSE=0
 LUCKY_DRY_RUN=0
@@ -247,6 +247,34 @@ lucky_run() {
     return 0
   fi
   "$@"
+}
+
+# --- Copie avec sauvegarde ----------------------------------------------
+# lucky_backup_copy <src> <dest>
+# Copie <src> vers <dest>. Un <dest> existant et différent est d'abord
+# sauvegardé en <dest>.bak.mvnuel-<ts> ; un contenu identique n'en crée pas,
+# pour que `rollback` retrouve la version de l'utilisateur après réinstallation.
+lucky_backup_copy() {
+  local src="$1" dest="$2"
+  if [[ -f "$dest" ]] && ! cmp -s "$src" "$dest"; then
+    local bak
+    bak="${dest}.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
+    lucky_run cp "$dest" "$bak"
+    log_info "    fichier existant sauvegardé : $bak"
+  fi
+  lucky_run mkdir -p "$(dirname "$dest")"
+  lucky_run cp "$src" "$dest"
+}
+
+# lucky_ensure_ohmyposh
+# Installe oh-my-posh s'il est absent (ex. mise à jour depuis une v1.x, qui ne
+# relance que install_profile.sh).
+lucky_ensure_ohmyposh() {
+  if command -v oh-my-posh >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/oh-my-posh" ]]; then
+    return 0
+  fi
+  log_info "oh-my-posh absent : installation..."
+  lucky_install_ohmyposh
 }
 
 # --- Téléchargements sécurisés ------------------------------------------

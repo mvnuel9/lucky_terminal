@@ -62,9 +62,11 @@ clone_omz_plugin() {
 clone_omz_plugin "https://github.com/zsh-users/zsh-syntax-highlighting.git" "$ZSH_SYNTAX_HIGHLIGHTING_REF"
 clone_omz_plugin "https://github.com/zsh-users/zsh-autosuggestions.git" "$ZSH_AUTOSUGGESTIONS_REF"
 
+lucky_ensure_ohmyposh
+
 log_info "[2/3] Copie des configs (.zshrc, dircolors, thème Oh My Posh)..."
-lucky_run cp "${CONFIGS}/.zshrc" "${HOME}/.zshrc"
-lucky_run cp "${CONFIGS}/dircolors" "${HOME}/.dircolors"
+lucky_backup_copy "${CONFIGS}/.zshrc" "${HOME}/.zshrc"
+lucky_backup_copy "${CONFIGS}/dircolors" "${HOME}/.dircolors"
 
 # Thème Oh My Posh : LUCKY_THEME (ex. ocean, foret) ou le défaut (automnale).
 LUCKY_THEME="${LUCKY_THEME:-automnale}"
@@ -84,18 +86,6 @@ else
   printf '%s\n' "$LUCKY_THEME" >"$theme_dest_dir/theme"
 fi
 
-# Copie <src> vers <dest> avec sauvegarde de l'existant (.bak.mvnuel-<ts>).
-backup_copy() {
-  local src="$1" dest="$2"
-  if [[ -e "$dest" ]]; then
-    local bak="${dest}.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
-    lucky_run cp "$dest" "$bak"
-    log_info "    config existante sauvegardée : $bak"
-  fi
-  lucky_run mkdir -p "$(dirname "$dest")"
-  lucky_run cp "$src" "$dest"
-}
-
 log_info "[3/3] Profils de terminaux (GNOME, Konsole, xfce4-terminal, Alacritty, Kitty, WezTerm)..."
 
 # GNOME Terminal (dconf)
@@ -108,13 +98,15 @@ if command -v dconf >/dev/null 2>&1; then
 
     add_list_id=fb358fc9-49ea-4252-ad34-1d25c649e633
     old_list=$(dconf read /org/gnome/terminal/legacy/profiles:/list | tr -d "]")
-    if [[ -z "$old_list" ]]; then
-      front_list="["
-    else
-      front_list="$old_list, "
+    if [[ "$old_list" != *"'$add_list_id'"* ]]; then
+      # Liste absente ou vide ("@as []") : on repart d'une liste neuve.
+      if [[ "$old_list" != *"'"* ]]; then
+        front_list="["
+      else
+        front_list="$old_list, "
+      fi
+      dconf write /org/gnome/terminal/legacy/profiles:/list "$front_list'$add_list_id']"
     fi
-    new_list="$front_list'$add_list_id']"
-    dconf write /org/gnome/terminal/legacy/profiles:/list "$new_list"
     dconf write /org/gnome/terminal/legacy/profiles:/default "'$add_list_id'"
   fi
 else
@@ -124,7 +116,7 @@ fi
 # Konsole (KDE)
 if command -v konsole >/dev/null 2>&1; then
   log_info "    Konsole : installation du colorscheme Mvnuel..."
-  backup_copy "${CONFIGS}/Mvnuel.colorscheme" "$HOME/.local/share/konsole/Mvnuel.colorscheme"
+  lucky_backup_copy "${CONFIGS}/Mvnuel.colorscheme" "$HOME/.local/share/konsole/Mvnuel.colorscheme"
 else
   log_info "    Konsole : non détecté — ignoré."
 fi
@@ -135,6 +127,8 @@ if command -v xfce4-terminal >/dev/null 2>&1; then
   xfce_rc="$HOME/.config/xfce4/terminal/terminalrc"
   if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
     log_info "[dry-run] sauvegarde + append de ${CONFIGS}/xfce4-terminal.rc vers $xfce_rc"
+  elif grep -qF 'Thème Mvnuel pour xfce4-terminal' "$xfce_rc" 2>/dev/null; then
+    log_info "    couleurs déjà présentes dans $xfce_rc"
   else
     if [[ -f "$xfce_rc" ]]; then
       lucky_run cp "$xfce_rc" "${xfce_rc}.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
@@ -150,7 +144,7 @@ fi
 # Alacritty
 if command -v alacritty >/dev/null 2>&1; then
   log_info "    Alacritty : installation du thème Mvnuel..."
-  backup_copy "${CONFIGS}/alacritty-mvnuel.toml" "$HOME/.config/alacritty/alacritty.toml"
+  lucky_backup_copy "${CONFIGS}/alacritty-mvnuel.toml" "$HOME/.config/alacritty/alacritty.toml"
 else
   log_info "    Alacritty : non détecté — ignoré."
 fi
@@ -158,7 +152,7 @@ fi
 # Kitty
 if command -v kitty >/dev/null 2>&1; then
   log_info "    Kitty : installation du thème Mvnuel..."
-  backup_copy "${CONFIGS}/kitty-mvnuel.conf" "$HOME/.config/kitty/kitty.conf"
+  lucky_backup_copy "${CONFIGS}/kitty-mvnuel.conf" "$HOME/.config/kitty/kitty.conf"
 else
   log_info "    Kitty : non détecté — ignoré."
 fi
@@ -166,7 +160,7 @@ fi
 # WezTerm
 if command -v wezterm >/dev/null 2>&1; then
   log_info "    WezTerm : installation du thème Mvnuel..."
-  backup_copy "${CONFIGS}/wezterm-mvnuel.lua" "$HOME/.config/wezterm/wezterm.lua"
+  lucky_backup_copy "${CONFIGS}/wezterm-mvnuel.lua" "$HOME/.config/wezterm/wezterm.lua"
 else
   log_info "    WezTerm : non détecté — ignoré."
 fi
