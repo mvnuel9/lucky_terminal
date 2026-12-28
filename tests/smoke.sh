@@ -436,10 +436,15 @@ else
   make_sandbox
   run_test "maj : install" in_sandbox "${TARGET_OS}/install.sh" --yes
   printf 'export AJOUT_PERSO=1\n' >>"$fake_home/.zshrc"
+  # zsh déjà par défaut : chsh (qui demande le mot de passe) n'est pas relancé.
+  printf '/opt/perso/zsh\n' >"$sandbox/shell"
   printf 'ocean\n' >"$fake_home/.config/mvnuel/theme"
   run_test "maj : install_profile" in_sandbox "${TARGET_OS}/install_profile.sh" --yes
   check "maj : .zshrc modifié conservé" grep -q 'AJOUT_PERSO' "$fake_home/.zshrc"
   check "maj : nouvelle version proposée à côté" cmp "${REPO_ROOT}/${TARGET_OS}/configs/.zshrc" "$fake_home/.zshrc.lucky-new"
+  if [[ "$TARGET_OS" == "linux" ]]; then
+    check "maj : chsh non relancé" grep -qx '/opt/perso/zsh' "$sandbox/shell"
+  fi
   check "maj : thème actif conservé" cmp "${REPO_ROOT}/themes/ocean/ocean.omp.json" "$fake_home/.config/mvnuel/mvnuel.omp.json"
   # Version précédente non modifiée (empreinte notée au journal) : remplacée.
   printf '# Prompt Mvnuel via oh-my-posh (ancienne version)\n' >"$fake_home/.zshrc"

@@ -223,10 +223,15 @@ fi
 log_info "[+] Bascule du shell par défaut vers zsh..."
 previous_shell="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7 || true)"
 previous_shell="${previous_shell:-${SHELL:-}}"
-if [[ -n "$previous_shell" && "$previous_shell" != */zsh ]]; then
-  lucky_state_set shell_before "$previous_shell"
+if [[ "$previous_shell" == */zsh ]]; then
+  # chsh demande le mot de passe : inutile à chaque mise à jour.
+  log_info "    zsh est déjà le shell par défaut."
+else
+  if [[ -n "$previous_shell" ]]; then
+    lucky_state_set shell_before "$previous_shell"
+  fi
+  lucky_run chsh -s "$(command -v zsh)"
 fi
-lucky_run chsh -s "$(command -v zsh)"
 
 echo ""
 log_ok "Étape Profil terminée."

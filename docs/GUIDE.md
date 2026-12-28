@@ -327,7 +327,7 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | `~/.config/alacritty/alacritty.toml`                                        | copie (avec backup, si Alacritty installé) | `install_profile.sh` | `linux/configs/alacritty-mvnuel.toml`. |
 | `~/.config/kitty/kitty.conf`                                                | copie (avec backup, si Kitty installé) | `install_profile.sh` | `linux/configs/kitty-mvnuel.conf`. |
 | `~/.config/wezterm/wezterm.lua`                                             | copie (avec backup, si WezTerm installé) | `install_profile.sh` | `linux/configs/wezterm-mvnuel.lua`. |
-| Shell de connexion utilisateur                                              | `chsh -s $(which zsh)`  | `install_profile.sh`    | bascule de Bash → Zsh (effet à la prochaine session).         |
+| Shell de connexion utilisateur                                              | `chsh -s $(which zsh)`  | `install_profile.sh`    | bascule vers Zsh, seulement s’il ne l’est pas déjà.            |
 
 ### macOS (`macos/install.sh`)
 
