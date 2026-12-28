@@ -56,14 +56,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1
 ## 🗑️ Désinstallation
 
 ```bash
-./linux/uninstall.sh      # ou macos/uninstall.sh
-./linux/purge_zsh.sh      # nettoyage complet (zsh + Oh My Zsh)
+./linux/uninstall.sh      # ou macos/uninstall.sh : retire les ajouts, restaure tes fichiers
+./linux/purge_zsh.sh      # destructif : zsh, Oh My Zsh, ~/.zshrc ET ses sauvegardes
 ```
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\uninstall.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 -Yes -WithHistory
 ```
+
+La désinstallation ne retire avec `--yes` que ce que Lucky Terminal a ajouté ; détail dans [docs/GUIDE.md](docs/GUIDE.md).
 
 ---
 

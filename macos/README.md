@@ -47,7 +47,7 @@ macos/
 - **`mvnuel.terminal`** : profil « tout prêt » pour **Terminal.app** — importé automatiquement par `install_profile.sh` si `python3` est disponible.
 
 ### Désinstallation
-- **`uninstall.sh`** : enlève une partie de ce qui a été posé par le projet (sans tout casser sur ta machine).
+- **`uninstall.sh`** : retire ce que le projet a ajouté et restaure tes fichiers depuis les sauvegardes `.bak.mvnuel-*`. Un outil déjà présent avant (Oh My Zsh, `oh-my-posh`…) est conservé ([détail](../docs/GUIDE.md#ce-que-fait-la-désinstallation)).
 - **`purge_zsh.sh`** : nettoyage plus profond si tu veux repartir de zéro côté zsh / Oh My Zsh (avec options pour limiter les questions ou effacer aussi l'historique si tu le souhaites).
 
 ---
@@ -72,7 +72,7 @@ chmod +x macos/install_powerline.sh macos/install_terminal.sh macos/install_prof
 
 Ensuite, ouvre un **nouveau terminal** ou lance `exec zsh` pour profiter du shell. Si le profil graphique ne suit pas tout de suite, ferme et rouvre **Terminal** (ou une nouvelle fenêtre).
 
-**Désinstallation (partielle)** :
+**Désinstallation** :
 
 ```bash
 chmod +x macos/uninstall.sh

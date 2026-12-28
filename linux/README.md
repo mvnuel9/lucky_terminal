@@ -62,7 +62,7 @@ Les scripts **copient** ou **appliquent** ce qui est dans `configs/` et `fonts/`
 - **`install_profile.sh`** : termine la personnalisation (fichiers dans ton `$HOME`, thème Mvnuel, couleurs du terminal détecté — GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty ou WezTerm).
 ---
 ### Désinstallation
-- **`uninstall.sh`** : revient en arrière **proprement** sur ce que le projet a installé (avec des options pour aller plus loin).
+- **`uninstall.sh`** : retire ce que le projet a ajouté et restaure tes fichiers depuis les sauvegardes `.bak.mvnuel-*`. Un outil déjà présent avant (Oh My Zsh, `oh-my-posh`…) est conservé ([détail](../docs/GUIDE.md#ce-que-fait-la-désinstallation)).
 - **`purge_zsh.sh`** : quand il reste des traces (configs, caches, parfois l’historique si tu le demandes) — utile avant une réinstallation propre.
 
 ---
