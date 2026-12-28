@@ -53,6 +53,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1
 
 ---
 
+### Paquet Debian / Ubuntu (à partir de la v2.1.0)
+
+Téléchargez le `.deb` de la [dernière release](https://github.com/mvnuel9/lucky_terminal/releases/latest), puis :
+
+```bash
+sudo apt install ./lucky-terminal_<version>_all.deb
+lucky-terminal install      # sans sudo : configure votre compte
+```
+
+Mise à jour : installez le nouveau `.deb`, puis `lucky-terminal update`.
+Retrait : `lucky-terminal uninstall`, **puis** `sudo apt remove lucky-terminal`.
+
+---
+
 ## 🗑️ Désinstallation
 
 ```bash

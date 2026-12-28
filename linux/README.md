@@ -67,6 +67,17 @@ Les scripts **copient** ou **appliquent** ce qui est dans `configs/` et `fonts/`
 
 ---
 
+## Paquet `.deb`
+
+Construire le paquet depuis le dépôt :
+
+```bash
+./packaging/linux/build-deb.sh --version 2.1.0
+```
+
+Le fichier est créé dans `bundle/`. Il installe seulement la commande
+`lucky-terminal` ; lancez ensuite `lucky-terminal install` (sans `sudo`).
+
 ## Commandes
 
 **Installation one-clic** (depuis la racine du dépôt) :

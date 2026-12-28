@@ -251,6 +251,17 @@ publiée sur GitHub, un message propose de lancer `lucky-terminal update`.
 - La vérification interroge l'API GitHub Releases (timeout 2–3 s) et n'envoie
   aucune donnée ; en cas d'absence de réseau, elle reste silencieuse.
 
+### Installation par paquet (`.deb`)
+
+| Étape        | Commande                                                              |
+| ------------ | --------------------------------------------------------------------- |
+| Installer    | `sudo apt install ./lucky-terminal_<version>_all.deb`                 |
+| Configurer   | `lucky-terminal install` (sans `sudo`)                                |
+| Mettre à jour | installer le nouveau `.deb`, puis `lucky-terminal update`            |
+| Retirer      | `lucky-terminal uninstall`, puis `sudo apt remove lucky-terminal`     |
+
+Les fichiers vont dans `/usr/share/lucky-terminal`. `bundle` n'est disponible que depuis le dépôt, et les rapports de `doctor` sont écrits dans `~/.local/state/lucky-terminal/logs/`.
+
 ### Plateformes
 
 - **Linux / macOS** : gérés par `./lucky-terminal` (Bash).
