@@ -91,6 +91,8 @@ if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
 fi
 log_info "Génération des bundles + SHA256SUMS (scripts/bundle.sh)..."
 bash "${SCRIPT_DIR}/bundle.sh" "${BUNDLE_ARGS[@]}"
+log_info "Construction du paquet .deb (packaging/linux/build-deb.sh)..."
+bash "${SCRIPT_DIR}/../packaging/linux/build-deb.sh" "${BUNDLE_ARGS[@]}"
 
 # --- Collecte des assets --------------------------------------------------
 collect_assets() {
@@ -104,6 +106,11 @@ collect_assets() {
     ASSETS+=("$a")
   done
   shopt -u nullglob
+  local deb="bundle/lucky-terminal_${VERSION#v}_all.deb"
+  if [[ -f "$deb" ]]; then
+    ASSETS+=("$deb")
+    printf '%s  %s\n' "$(lucky_sha256 "$deb")" "${deb#bundle/}" >>"bundle/SHA256SUMS"
+  fi
   [[ -f "bundle/SHA256SUMS" ]] && ASSETS+=("bundle/SHA256SUMS")
   [[ ${#ASSETS[@]} -gt 0 ]] || die "Aucun asset trouvé dans bundle/ — lancez scripts/bundle.sh d'abord." "$LUCKY_EXIT_MISSING_FILE"
 }

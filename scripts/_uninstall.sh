@@ -43,8 +43,8 @@ _lucky_is_ours() {
 # Modèle ~/.zshrc d'Oh My Zsh non modifié (hors ligne « export ZSH= »).
 _lucky_is_omz_template() {
   local template="$HOME/.oh-my-zsh/templates/zshrc.zsh-template"
-  [[ -f "$template" ]] &&
-    cmp -s <(sed '/^ *export ZSH=/d' "$1") <(sed '/^ *export ZSH=/d' "$template")
+  [[ -f "$template" ]] \
+    && cmp -s <(sed '/^ *export ZSH=/d' "$1") <(sed '/^ *export ZSH=/d' "$template")
 }
 
 # lucky_restore_or_remove <fichier> <motif> <source>...
@@ -68,8 +68,8 @@ lucky_restore_or_remove() {
     if [[ -f "$dest.pre-oh-my-zsh" ]] && _lucky_is_omz_template "$bak"; then continue; fi
     original="$bak"
   done
-  if [[ -z "$original" && -f "$dest.pre-oh-my-zsh" ]] &&
-    ! _lucky_is_ours "$dest.pre-oh-my-zsh" "$mark" "$@"; then
+  if [[ -z "$original" && -f "$dest.pre-oh-my-zsh" ]] \
+    && ! _lucky_is_ours "$dest.pre-oh-my-zsh" "$mark" "$@"; then
     original="$dest.pre-oh-my-zsh"
   fi
 

@@ -459,6 +459,20 @@ else
   rm -rf "$sandbox"
 fi
 
+# --- paquet .deb : la commande installée doit fonctionner ---------------------
+if [[ "$TARGET_OS" == "linux" && "$(lucky_os)" == "linux" ]] && command -v dpkg-deb >/dev/null 2>&1; then
+  log_info "[+] paquet .deb..."
+  pkg="$(mktemp -d -t lucky-smoke-deb-XXXXXX)"
+  run_test "build-deb" bash "${REPO_ROOT}/packaging/linux/build-deb.sh" --version 9.9.9 --out-dir "$pkg"
+  run_test "extraction du .deb" dpkg-deb -x "$pkg/lucky-terminal_9.9.9_all.deb" "$pkg/root"
+  # Le lien du paquet est relatif : il se résout aussi hors de /.
+  installed_cmd="$pkg/root/usr/bin/lucky-terminal"
+  check "paquet : version par le lien symbolique" test "$("$installed_cmd" version 2>/dev/null)" = "9.9.9"
+  run_test "paquet : theme list" env HOME="$pkg/home" "$installed_cmd" theme list
+  run_test "paquet : uninstall --dry-run" env HOME="$pkg/home" "$installed_cmd" uninstall --dry-run --yes
+  rm -rf "$pkg"
+fi
+
 echo ""
 if [[ "$failures" -eq 0 ]]; then
   log_ok "Smoke Bash : $total tests, 0 échec."
