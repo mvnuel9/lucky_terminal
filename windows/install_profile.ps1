@@ -103,8 +103,7 @@ if ((Test-Path -LiteralPath $profileTarget) -and
         $shipped = @(Get-Content -LiteralPath (Join-Path -Path $scriptDir -ChildPath "profile-shipped.sha256"))
         if (($current -ne (Get-LuckyState -Key "profile_sha")) -and ($shipped -notcontains $current)) {
             Write-Warning "Vous avez modifie votre profil. Placez vos ajouts dans $localProfile (jamais remplace)."
-            $keepProfile = $Yes -or $DryRun -or
-                (-not (Confirm-Step -Message "Remplacer le profil (une sauvegarde sera gardee) ?"))
+            $keepProfile = $Yes -or $DryRun -or (-not (Confirm-Step -Message "Remplacer le profil (une sauvegarde sera gardee) ?"))
         }
     } else {
         Write-Warning "Votre profil va etre remplace (sauvegarde gardee). Reprenez vos ajouts dans $localProfile."
