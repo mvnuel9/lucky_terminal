@@ -65,12 +65,12 @@ clone_omz_plugin "https://github.com/zsh-users/zsh-autosuggestions.git" "$ZSH_AU
 lucky_ensure_ohmyposh
 
 log_info "[2/3] Copie des configs macOS (.zshrc, dircolors, thème Oh My Posh)..."
-lucky_backup_copy "${CONFIGS}/.zshrc" "${HOME}/.zshrc"
+lucky_install_zshrc "${CONFIGS}/.zshrc"
 lucky_backup_copy "${CONFIGS}/dircolors" "${HOME}/.dircolors"
 lucky_backup_copy "${CONFIGS}/dircolors.terminal" "${HOME}/.dircolors.terminal"
 
-# Thème Oh My Posh : LUCKY_THEME (ex. ocean, foret) ou le défaut (automnale).
-LUCKY_THEME="${LUCKY_THEME:-automnale}"
+# Thème Oh My Posh : LUCKY_THEME, sinon le thème actif, sinon automnale.
+LUCKY_THEME="${LUCKY_THEME:-$(lucky_active_theme)}"
 theme_src="${SCRIPT_DIR}/../themes/${LUCKY_THEME}/${LUCKY_THEME}.omp.json"
 if [[ ! -f "$theme_src" ]]; then
   log_warn "LUCKY_THEME=$LUCKY_THEME introuvable : $theme_src (repli sur automnale)."
@@ -80,7 +80,8 @@ fi
 log_info "    Thème : $LUCKY_THEME"
 theme_dest_dir="$HOME/.config/mvnuel"
 lucky_run mkdir -p "$theme_dest_dir"
-lucky_run cp "$theme_src" "$theme_dest_dir/mvnuel.omp.json"
+# Sauvegarde un thème retouché à la main avant de le remplacer.
+lucky_backup_copy "$theme_src" "$theme_dest_dir/mvnuel.omp.json"
 if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
   log_info "[dry-run] marqueur de thème : $LUCKY_THEME -> $theme_dest_dir/theme"
 else

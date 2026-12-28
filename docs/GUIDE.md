@@ -262,6 +262,20 @@ publiée sur GitHub, un message propose de lancer `lucky-terminal update`.
 
 Les fichiers vont dans `/usr/share/lucky-terminal`. `bundle` n'est disponible que depuis le dépôt, et les rapports de `doctor` sont écrits dans `~/.local/state/lucky-terminal/logs/`.
 
+### Tes réglages : `~/.zshrc.local`
+
+Mets tes ajouts (PATH, nvm, bun, variables comme `MVNUEL_FILTER_FAILED_CMDS=1`) dans `~/.zshrc.local` (Linux et macOS). Lucky Terminal le charge, mais ne le remplace ni ne le supprime jamais.
+
+Lors d'une réinstallation ou d'une mise à jour :
+
+- un `~/.zshrc` de Lucky Terminal **non modifié** est sauvegardé puis remplacé ;
+- un `~/.zshrc` **modifié** est conservé (avec `--yes` ou sans terminal interactif ; sinon une confirmation est demandée) et la nouvelle version est posée dans `~/.zshrc.lucky-new` ;
+- le thème actif est conservé.
+
+Un `~/.zshrc` conservé ne charge `~/.zshrc.local` que s'il contient la ligne `[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local`.
+
+> Certains installeurs (nvm, bun…) écrivent directement dans `~/.zshrc` : déplace ces lignes dans `~/.zshrc.local`.
+
 ### Plateformes
 
 - **Linux / macOS** : gérés par `./lucky-terminal` (Bash).

@@ -411,7 +411,7 @@ else
     "$fake_home/.config/fish" "$fake_home/.config/xfce4/terminal" "$fake_home/.local/share/konsole"
   for f in .zshrc .vimrc .bashrc .dircolors .config/kitty/kitty.conf .config/alacritty/alacritty.toml \
     .config/wezterm/wezterm.lua .config/fish/config.fish .config/xfce4/terminal/terminalrc \
-    .local/share/konsole/Mvnuel.colorscheme; do
+    .local/share/konsole/Mvnuel.colorscheme .zshrc.local; do
     # « mvnuel » dans un chemin perso ne doit pas faire passer le fichier pour le nôtre.
     printf '# perso %s /home/mvnuel\n' "$f" >"$fake_home/$f"
   done
@@ -430,6 +430,23 @@ else
   check "perso : shell de connexion rétabli" grep -qx '/bin/bash' "$sandbox/shell"
   run_test "perso : second uninstall" in_sandbox "${TARGET_OS}/uninstall.sh" --yes
   check "perso : second passage sans effet" same_as "$before"
+  rm -rf "$sandbox"
+
+  # e) Mise à jour : ajouts au .zshrc et thème choisi sont conservés.
+  make_sandbox
+  run_test "maj : install" in_sandbox "${TARGET_OS}/install.sh" --yes
+  printf 'export AJOUT_PERSO=1\n' >>"$fake_home/.zshrc"
+  printf 'ocean\n' >"$fake_home/.config/mvnuel/theme"
+  run_test "maj : install_profile" in_sandbox "${TARGET_OS}/install_profile.sh" --yes
+  check "maj : .zshrc modifié conservé" grep -q 'AJOUT_PERSO' "$fake_home/.zshrc"
+  check "maj : nouvelle version proposée à côté" cmp "${REPO_ROOT}/${TARGET_OS}/configs/.zshrc" "$fake_home/.zshrc.lucky-new"
+  check "maj : thème actif conservé" cmp "${REPO_ROOT}/themes/ocean/ocean.omp.json" "$fake_home/.config/mvnuel/mvnuel.omp.json"
+  # Version précédente non modifiée (empreinte notée au journal) : remplacée.
+  printf '# Prompt Mvnuel via oh-my-posh (ancienne version)\n' >"$fake_home/.zshrc"
+  printf 'zshrc_sha=%s\n' "$(lucky_sha256 "$fake_home/.zshrc")" >"$fake_home/.config/mvnuel/install-state"
+  run_test "maj : install_profile (non modifié)" in_sandbox "${TARGET_OS}/install_profile.sh" --yes
+  check "maj : .zshrc non modifié remplacé" cmp "${REPO_ROOT}/${TARGET_OS}/configs/.zshrc" "$fake_home/.zshrc"
+  check "maj : proposition retirée" test ! -e "$fake_home/.zshrc.lucky-new"
   rm -rf "$sandbox"
 
   # c) Outils présents avant Lucky Terminal : jamais retirés par --yes.

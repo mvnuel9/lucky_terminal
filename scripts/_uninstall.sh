@@ -9,19 +9,12 @@
 
 # Signatures des fichiers livrés (y compris les versions précédentes).
 # Volontairement précises : « mvnuel » seul peut figurer dans un chemin perso.
-LUCKY_MARK_ZSHRC='Prompt Mvnuel via oh-my-posh|ZSH_THEME="mvnuel-agnoster"|^# Mvnuel — macOS'
 LUCKY_MARK_DIRCOLORS='palette Mvnuel'
 LUCKY_MARK_VIMRC='^" VIM Configuration Profile|^" Vim — Mvnuel'
 LUCKY_MARK_TERMINAL='Thème Mvnuel pour'
 LUCKY_MARK_KONSOLE='^Description=Mvnuel'
 LUCKY_PROMPT_COMMENT='# Lucky Terminal : prompt oh-my-posh (ajouté par install_profile.sh)'
 LUCKY_GNOME_PROFILE='fb358fc9-49ea-4252-ad34-1d25c649e633'
-
-# Confirmation que --yes n'accorde pas : pour ce dont l'origine est inconnue.
-lucky_confirm_explicit() {
-  [[ "${LUCKY_AUTO_YES:-0}" -ne 1 && "${LUCKY_DRY_RUN:-0}" -ne 1 && -t 0 ]] || return 1
-  confirm "$1"
-}
 
 _lucky_matches_any() {
   # _lucky_matches_any <fichier> <source>... : identique à l'une des sources.
@@ -90,6 +83,11 @@ lucky_restore_or_remove() {
 
 lucky_restore_zshrc() {
   lucky_restore_or_remove "$HOME/.zshrc" "$LUCKY_MARK_ZSHRC" "$1"
+  # Proposition laissée par une mise à jour : retirée si elle est intacte.
+  if [[ -f "$HOME/.zshrc.lucky-new" ]] && cmp -s "$HOME/.zshrc.lucky-new" "$1"; then
+    lucky_run rm -f "$HOME/.zshrc.lucky-new"
+  fi
+  lucky_state_del zshrc_sha
 }
 
 lucky_remove_powerline_status() {

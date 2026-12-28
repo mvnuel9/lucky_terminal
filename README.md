@@ -63,6 +63,7 @@ lucky-terminal install      # sans sudo : configure votre compte
 ```
 
 Mise à jour : installez le nouveau `.deb`, puis `lucky-terminal update`.
+Vos réglages personnels vont dans `~/.zshrc.local`, jamais remplacé.
 Retrait : `lucky-terminal uninstall`, **puis** `sudo apt remove lucky-terminal`.
 
 ---
