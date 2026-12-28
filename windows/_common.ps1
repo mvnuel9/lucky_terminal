@@ -195,6 +195,49 @@ function Test-RobotoMonoNerdFontInstalled {
     return $false
 }
 
+# --- Journal d'installation (même format que scripts/_common.sh) -------------
+# Note ce que Lucky Terminal a réellement ajouté : la désinstallation ne retire
+# sans question que ce qui y figure.
+function Get-LuckyStatePath {
+    return (Join-Path -Path $HOME -ChildPath '.config\mvnuel\install-state')
+}
+
+function Test-LuckyState {
+    param([Parameter(Mandatory = $true)][string]$Key)
+
+    $path = Get-LuckyStatePath
+    if (-not (Test-Path -LiteralPath $path)) {
+        return $false
+    }
+    return [bool](Select-String -LiteralPath $path -Pattern "^$([regex]::Escape($Key))=" -Quiet)
+}
+
+function Remove-LuckyState {
+    param([Parameter(Mandatory = $true)][string]$Key)
+
+    $path = Get-LuckyStatePath
+    if ($Script:Lucky_DryRun -or -not (Test-Path -LiteralPath $path)) {
+        return
+    }
+    $rest = @(Get-Content -LiteralPath $path | Where-Object { $_ -notmatch "^$([regex]::Escape($Key))=" })
+    if ($rest.Count -gt 0) {
+        Set-Content -LiteralPath $path -Value $rest
+    } else {
+        Remove-Item -LiteralPath $path -Force
+    }
+}
+
+function Add-LuckyState {
+    param([Parameter(Mandatory = $true)][string]$Key)
+
+    if ($Script:Lucky_DryRun -or (Test-LuckyState -Key $Key)) {
+        return
+    }
+    $path = Get-LuckyStatePath
+    Ensure-Dir -Path (Split-Path -Parent -Path $path)
+    Add-Content -LiteralPath $path -Value "$Key=1"
+}
+
 function Ensure-Dir {
     param(
         [Parameter(Mandatory = $true)][string]$Path

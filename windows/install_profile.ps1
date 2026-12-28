@@ -95,8 +95,14 @@ Write-Host "==> Fichiers utilitaires (aliases/functions)..."
 $aliasesPath = Join-Path -Path $profileTargetDir -ChildPath "aliases.ps1"
 $functionsPath = Join-Path -Path $profileTargetDir -ChildPath "functions.ps1"
 Invoke-LuckyAction -Message "Creation des fichiers aliases.ps1 / functions.ps1 si absents" -Action {
-    if (-not (Test-Path -LiteralPath $aliasesPath)) { New-Item -ItemType File -Path $aliasesPath | Out-Null }
-    if (-not (Test-Path -LiteralPath $functionsPath)) { New-Item -ItemType File -Path $functionsPath | Out-Null }
+    if (-not (Test-Path -LiteralPath $aliasesPath)) {
+        New-Item -ItemType File -Path $aliasesPath | Out-Null
+        Add-LuckyState -Key "aliases_created"
+    }
+    if (-not (Test-Path -LiteralPath $functionsPath)) {
+        New-Item -ItemType File -Path $functionsPath | Out-Null
+        Add-LuckyState -Key "functions_created"
+    }
 }
 
 if (Confirm-Step -Message "Importer un profil Windows Terminal Mvnuel d'exemple ?" -Yes:$Yes) {
