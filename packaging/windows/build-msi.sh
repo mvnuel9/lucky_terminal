@@ -2,7 +2,7 @@
 #
 # packaging/windows/build-msi.sh — Construit l'installateur Windows (.msi).
 #
-# Se lance sous Linux avec wixl (sudo apt install wixl). Le .msi s'installe pour
+# Se lance sous Linux avec wixl (sudo apt install wixl msitools). Le .msi s'installe pour
 # l'utilisateur courant, sans droits administrateur, et ajoute la commande
 # `lucky-terminal` au PATH. La configuration se fait ensuite avec
 # `lucky-terminal install`.
@@ -53,7 +53,8 @@ if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
   log_info "[dry-run] construction de $msi"
   exit "$LUCKY_EXIT_OK"
 fi
-require_cmd wixl "sudo apt install wixl"
+require_cmd wixl "sudo apt install wixl msitools"
+require_cmd msibuild "sudo apt install msitools"
 require_cmd git
 require_cmd python3
 
@@ -76,4 +77,7 @@ printf 'msi\n' >"$app/packaged"
 python3 "$SCRIPT_DIR/wxs.py" "$app" "$VERSION" >"$staging/lucky-terminal.wxs"
 mkdir -p "$OUT_DIR"
 wixl --arch x64 -o "$msi" "$staging/lucky-terminal.wxs"
+# wixl ignore Permanent="no" : sans le « - », la désinstallation laisserait
+# l'entrée ajoutée au PATH.
+msibuild "$msi" -q "UPDATE \`Environment\` SET \`Name\` = '=-PATH'"
 log_ok "Installateur construit : $msi"

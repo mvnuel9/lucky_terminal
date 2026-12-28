@@ -47,7 +47,7 @@ Le dossier **`fonts/`** regroupe les polices **Nerd Font** compatibles avec Oh M
 
 ### Installateur `.msi`
 
-Construit sous Linux avec `./packaging/windows/build-msi.sh --version 2.1.0` (paquet `wixl`). Il installe le projet dans `%LOCALAPPDATA%\Programs\LuckyTerminal` et ajoute `lucky-terminal` au `PATH`.
+Construit sous Linux avec `./packaging/windows/build-msi.sh --version 2.1.0` (paquets `wixl` et `msitools`). Il installe le projet dans `%LOCALAPPDATA%\Programs\LuckyTerminal` et ajoute `lucky-terminal` au `PATH`.
 
 - Mise à jour : installer le nouveau `.msi`, puis `lucky-terminal update`.
 - Retrait : `lucky-terminal uninstall`, puis « Applications installées » de Windows.

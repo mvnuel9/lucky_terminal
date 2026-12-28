@@ -95,7 +95,7 @@ log_info "Construction du paquet .deb (packaging/linux/build-deb.sh)..."
 bash "${SCRIPT_DIR}/../packaging/linux/build-deb.sh" "${BUNDLE_ARGS[@]}"
 
 # wixl n'accepte que des versions X.Y.Z (pas de préversion).
-if command -v wixl >/dev/null 2>&1 && [[ "${VERSION#v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+if command -v wixl >/dev/null 2>&1 && command -v msibuild >/dev/null 2>&1 && [[ "${VERSION#v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   log_info "Construction de l'installateur .msi (packaging/windows/build-msi.sh)..."
   bash "${SCRIPT_DIR}/../packaging/windows/build-msi.sh" "${BUNDLE_ARGS[@]}"
 else

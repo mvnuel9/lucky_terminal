@@ -22,7 +22,7 @@ jobs:
       - name: Install wixl (installateur .msi)
         run: |
           sudo apt-get update
-          sudo apt-get install -y wixl
+          sudo apt-get install -y wixl msitools
 
       - name: Create GitHub Release (bundles + SHA256SUMS)
         env:

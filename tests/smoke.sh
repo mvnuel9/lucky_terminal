@@ -491,11 +491,12 @@ if [[ "$TARGET_OS" == "linux" && "$(lucky_os)" == "linux" ]] && command -v dpkg-
 fi
 
 # --- installateur .msi (si wixl est installé) --------------------------------
-if [[ "$TARGET_OS" == "linux" && "$(lucky_os)" == "linux" ]] && command -v wixl >/dev/null 2>&1; then
+if [[ "$TARGET_OS" == "linux" && "$(lucky_os)" == "linux" ]] && command -v wixl >/dev/null 2>&1 && command -v msibuild >/dev/null 2>&1; then
   log_info "[+] installateur .msi..."
   pkg="$(mktemp -d -t lucky-smoke-msi-XXXXXX)"
   run_test "build-msi" bash "${REPO_ROOT}/packaging/windows/build-msi.sh" --version 9.9.9 --out-dir "$pkg"
   check "msi généré" test -s "$pkg/lucky-terminal_9.9.9.msi"
+  check "msi : PATH retiré à la désinstallation" bash -c "msiinfo export '$pkg/lucky-terminal_9.9.9.msi' Environment | grep -q '=-PATH'"
   rm -rf "$pkg"
 fi
 
