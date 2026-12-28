@@ -19,6 +19,7 @@
 # Contenu de chaque archive (extraction dans un dossier unique) :
 #   <os>/            scripts, configs et polices de la plateforme
 #   scripts/         helpers partagés (requis par linux/ et macos/)
+#   themes/          thèmes Oh My Posh (source unique du .omp.json)
 #   README.md        documentation racine
 #   LICENSE          licence MIT
 #   header.svg       bannière du README
@@ -112,11 +113,11 @@ bundle_collect_files() {
   if command -v git >/dev/null 2>&1 && git rev-parse >/dev/null 2>&1; then
     while IFS= read -r f; do
       [[ -n "$f" ]] && BUNDLE_FILES+=("$f")
-    done < <(git ls-files -- "$os/" "scripts/" "README.md" "LICENSE" "header.svg")
+    done < <(git ls-files -- "$os/" "scripts/" "themes/" "README.md" "LICENSE" "header.svg")
   else
     while IFS= read -r f; do
       [[ -n "$f" ]] && BUNDLE_FILES+=("$f")
-    done < <(find "$os" scripts -type f 2>/dev/null)
+    done < <(find "$os" scripts themes -type f 2>/dev/null)
     for f in README.md LICENSE header.svg; do
       [[ -f "$f" ]] && BUNDLE_FILES+=("$f")
     done

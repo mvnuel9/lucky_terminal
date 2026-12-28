@@ -8,6 +8,7 @@
 #   1. `bash -n` passe sur chaque script *.sh versionné (syntaxe).
 #   2. `<script> --help` renvoie 0 pour chaque script utilisateur de l'OS courant.
 #   3. `<script> --dry-run --yes` renvoie 0 sur purge_zsh / uninstall de l'OS courant.
+#   4. `theme list|preview|set --dry-run` fonctionne (moteur Oh My Posh).
 #
 # Usage :
 #   ./tests/smoke.sh                          # auto-détection OS
@@ -100,7 +101,7 @@ rel_path() {
 }
 
 # --- 1) Syntax check sur tous les *.sh versionnés (+ lucky-terminal) --------
-log_info "[1/3] bash -n sur les scripts *.sh..."
+log_info "[1/4] bash -n sur les scripts *.sh..."
 SH_FILES=()
 if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse >/dev/null 2>&1; then
   while IFS= read -r line; do
@@ -121,7 +122,7 @@ else
 fi
 
 # --- 2) --help exit 0 --------------------------------------------------------
-log_info "[2/3] --help sur les scripts utilisateur..."
+log_info "[2/4] --help sur les scripts utilisateur..."
 
 HELP_TARGETS_COMMON=("lucky-terminal" "scripts/lint.sh" "scripts/bundle.sh" "scripts/release.sh" "scripts/doctor.sh" "scripts/rollback.sh" "scripts/update.sh")
 
@@ -164,9 +165,9 @@ done
 
 # --- 3) --dry-run --yes sur purge/uninstall ----------------------------------
 if [[ "$SKIP_DRY_RUN" -eq 1 ]]; then
-  log_info "[3/3] --dry-run --yes SKIPPED (--skip-dry-run)"
+  log_info "[3/4] --dry-run --yes SKIPPED (--skip-dry-run)"
 else
-  log_info "[3/3] --dry-run --yes sur purge/uninstall..."
+  log_info "[3/4] --dry-run --yes sur purge/uninstall..."
   case "$TARGET_OS" in
     linux)
       DRY_TARGETS=(
@@ -189,6 +190,24 @@ else
     if [[ ! -f "${REPO_ROOT}/${target}" ]]; then continue; fi
     run_test "--dry-run --yes $target" bash "${REPO_ROOT}/${target}" --dry-run --yes
   done
+fi
+
+# --- 4) theme (moteur Oh My Posh) ------------------------------------------
+log_info "[4/4] theme (Oh My Posh)..."
+
+run_test "theme list" bash "${REPO_ROOT}/lucky-terminal" theme list
+run_test "theme preview automnale" bash "${REPO_ROOT}/lucky-terminal" theme preview automnale
+
+# `theme set --dry-run` ne doit rien écrire et viser ~/.config/mvnuel/mvnuel.omp.json.
+smoke_tmp_home="$(mktemp -d -t lucky-smoke-home-XXXXXX)"
+theme_set_out="$(HOME="$smoke_tmp_home" bash "${REPO_ROOT}/lucky-terminal" theme set ocean --dry-run 2>&1)"
+theme_set_rc=$?
+rm -rf "$smoke_tmp_home"
+record "theme set ocean --dry-run" "$theme_set_rc"
+if [[ "$theme_set_out" == *"mvnuel.omp.json"* ]]; then
+  record "theme set cible ~/.config/mvnuel/mvnuel.omp.json" 0
+else
+  record "theme set cible ~/.config/mvnuel/mvnuel.omp.json" 1
 fi
 
 echo ""

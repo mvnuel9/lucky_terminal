@@ -7,8 +7,10 @@
 ## Description
 
 **Lucky Terminal** applique le thème terminal **Automnale** (couleurs chaudes, prompt
-style Agnoster) sur **Linux**, **macOS** et **Windows**. Clone le dépôt, lance **un**
-script selon ton OS, et retrouve un environnement cohérent.
+style Agnoster) sur **Linux**, **macOS** et **Windows**. Depuis la v2.0.0, le prompt
+est rendu par **Oh My Posh** sur les trois OS (un seul moteur, un seul format
+`.omp.json`). Clone le dépôt, lance **un** script selon ton OS, et retrouve un
+environnement cohérent.
 
 ---
 
@@ -22,7 +24,7 @@ script selon ton OS, et retrouve un environnement cohérent.
 
 ## 📋 Prérequis
 
-- **Linux** : Ubuntu/Debian, `git`, GNOME Terminal recommandé.
+- **Linux** : Ubuntu/Debian · Fedora · Arch · openSUSE (gestionnaire `apt`/`dnf`/`pacman`/`zypper` auto-détecté), `git`, terminal graphique pris en charge : GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty ou WezTerm.
 - **macOS** : [Homebrew](https://brew.sh), Terminal.app ou iTerm2.
 - **Windows** : PowerShell 7.0+ (Core), connexion Internet.
 

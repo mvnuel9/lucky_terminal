@@ -1,0 +1,9 @@
+# Thème Mvnuel pour xfce4-terminal (généré par Lucky Terminal).
+# À ajouter à ~/.config/xfce4/terminal/terminalrc.
+[Configuration]
+ColorForeground=#F0DFC0
+ColorBackground=#1A1210
+ColorCursor=#E0A040
+ColorCursorUseDefault=FALSE
+ColorPalette=#251810;#D44040;#7AC050;#E0A040;#888070;#E0855A;#60C8D0;#F0DFC0;#3A2A20;#FF6060;#A8C870;#E0A840;#C08040;#D4A060;#8CDCE4;#FFF8F0
+FontName=Roboto Mono for Powerline 14

@@ -1,0 +1,35 @@
+# Thème Mvnuel pour Alacritty (généré par Lucky Terminal).
+
+[colors.primary]
+background = "#1A1210"
+foreground = "#F0DFC0"
+
+[colors.cursor]
+text = "#1A1210"
+cursor = "#E0A040"
+
+[colors.normal]
+black = "#251810"
+red = "#D44040"
+green = "#7AC050"
+yellow = "#E0A040"
+blue = "#888070"
+magenta = "#E0855A"
+cyan = "#60C8D0"
+white = "#F0DFC0"
+
+[colors.bright]
+black = "#3A2A20"
+red = "#FF6060"
+green = "#A8C870"
+yellow = "#E0A840"
+blue = "#C08040"
+magenta = "#D4A060"
+cyan = "#8CDCE4"
+white = "#FFF8F0"
+
+[font]
+size = 14.0
+
+[font.normal]
+family = "Roboto Mono for Powerline"

@@ -9,6 +9,8 @@
 #                           (défaut : https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)
 #   OHMYZSH_INSTALL_SHA256  SHA256 attendu du script (défaut : vide = pas de vérif).
 #                           Fortement recommandé en CI/production.
+#   OHMYPOSH_VERSION        Version du binaire oh-my-posh (défaut : v33.6.1).
+#   OHMYPOSH_SHA256         SHA256 attendu du binaire (défaut : lu dans checksums.txt).
 #
 set -euo pipefail
 
@@ -58,6 +60,9 @@ fi
 
 log_info "Fichiers placeholders pour ~/.zshrc (~/.aliases, ~/.functions)..."
 lucky_run touch "${HOME}/.aliases" "${HOME}/.functions"
+
+log_info "Installation du moteur de prompt oh-my-posh..."
+lucky_install_ohmyposh
 
 echo ""
 log_ok "Étape Terminal terminée."

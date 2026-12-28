@@ -9,7 +9,7 @@
 #   ZSH_SYNTAX_HIGHLIGHTING_REF   Ref git de zsh-syntax-highlighting (défaut : master).
 #   ZSH_AUTOSUGGESTIONS_REF       Ref git de zsh-autosuggestions (défaut : master).
 #   LUCKY_THEME                   Nom d'un thème de themes/ (ex. ocean, foret).
-#                                 Vide = thème par défaut (mvnuel-agnoster).
+#                                 Défaut : automnale.
 #
 set -euo pipefail
 
@@ -61,33 +61,27 @@ clone_omz_plugin() {
 clone_omz_plugin "https://github.com/zsh-users/zsh-syntax-highlighting.git" "$ZSH_SYNTAX_HIGHLIGHTING_REF"
 clone_omz_plugin "https://github.com/zsh-users/zsh-autosuggestions.git" "$ZSH_AUTOSUGGESTIONS_REF"
 
-log_info "[2/3] Copie des configs macOS (macos/configs/ → ~ et ~/.oh-my-zsh/themes)..."
+log_info "[2/3] Copie des configs macOS (.zshrc, dircolors, thème Oh My Posh)..."
 lucky_run cp "${CONFIGS}/.zshrc" "${HOME}/.zshrc"
 lucky_run cp "${CONFIGS}/dircolors" "${HOME}/.dircolors"
 lucky_run cp "${CONFIGS}/dircolors.terminal" "${HOME}/.dircolors.terminal"
-lucky_run cp "${CONFIGS}/mvnuel-agnoster.zsh-theme" "${HOME}/.oh-my-zsh/themes/mvnuel-agnoster.zsh-theme"
 
-# Thème personnalisé via variable d'environnement (LUCKY_THEME).
-LUCKY_THEME="${LUCKY_THEME:-}"
-if [[ -n "$LUCKY_THEME" ]]; then
-  theme_src="${SCRIPT_DIR}/../themes/${LUCKY_THEME}/${LUCKY_THEME}.zsh-theme"
-  if [[ -f "$theme_src" ]]; then
-    log_info "    Thème personnalisé : $LUCKY_THEME (LUCKY_THEME)"
-    lucky_run cp "$theme_src" "${HOME}/.oh-my-zsh/themes/${LUCKY_THEME}.zsh-theme"
-    if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
-      log_info "[dry-run] ZSH_THEME=\"$LUCKY_THEME\" dans $HOME/.zshrc"
-    else
-      awk -v theme="$LUCKY_THEME" '
-        BEGIN { replaced = 0 }
-        /^[[:space:]]*ZSH_THEME=/ { print "ZSH_THEME=\"" theme "\""; replaced = 1; next }
-        { print }
-        END { if (!replaced) print "ZSH_THEME=\"" theme "\"" }
-      ' "${HOME}/.zshrc" >"${HOME}/.zshrc.tmp.mvnuel"
-      mv "${HOME}/.zshrc.tmp.mvnuel" "${HOME}/.zshrc"
-    fi
-  else
-    log_warn "LUCKY_THEME=$LUCKY_THEME ignoré : $theme_src introuvable (thème par défaut conservé)."
-  fi
+# Thème Oh My Posh : LUCKY_THEME (ex. ocean, foret) ou le défaut (automnale).
+LUCKY_THEME="${LUCKY_THEME:-automnale}"
+theme_src="${SCRIPT_DIR}/../themes/${LUCKY_THEME}/${LUCKY_THEME}.omp.json"
+if [[ ! -f "$theme_src" ]]; then
+  log_warn "LUCKY_THEME=$LUCKY_THEME introuvable : $theme_src (repli sur automnale)."
+  LUCKY_THEME="automnale"
+  theme_src="${SCRIPT_DIR}/../themes/${LUCKY_THEME}/${LUCKY_THEME}.omp.json"
+fi
+log_info "    Thème : $LUCKY_THEME"
+theme_dest_dir="$HOME/.config/mvnuel"
+lucky_run mkdir -p "$theme_dest_dir"
+lucky_run cp "$theme_src" "$theme_dest_dir/mvnuel.omp.json"
+if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
+  log_info "[dry-run] marqueur de thème : $LUCKY_THEME -> $theme_dest_dir/theme"
+else
+  printf '%s\n' "$LUCKY_THEME" >"$theme_dest_dir/theme"
 fi
 
 TERMINAL_APP_PROFILE="${SCRIPT_DIR}/mvnuel.terminal"

@@ -2,7 +2,7 @@
 
 ![Aperçu du terminal linux](./linux.png)
 
-Bienvenue dans le coin **Linux** du projet. Ici tout est pensé pour **Ubuntu** (et souvent les environnements **GNOME Terminal** / `dconf`) : Zsh, thème Automnale, couleurs pour `ls`, Vim avec Powerline si tu en as besoin, et polices **Roboto Mono for Powerline** pour que les séparateurs du prompt s’affichent correctement.
+Bienvenue dans le coin **Linux** du projet. Ici tout est pensé pour les distributions majeures (**Ubuntu/Debian**, **Fedora**, **Arch**, **openSUSE**) : Zsh, thème Automnale, couleurs pour `ls`, Vim avec Powerline si tu en as besoin, et polices **Roboto Mono for Powerline** pour que les séparateurs du prompt s’affichent correctement. Le gestionnaire de paquets est détecté automatiquement (`apt`, `dnf`, `pacman` ou `zypper`).
 
 ---
 ## 📌 Prérequis rapides
@@ -10,8 +10,11 @@ Bienvenue dans le coin **Linux** du projet. Ici tout est pensé pour **Ubuntu** 
 Avant la première installation, avoir **git** et **vim** (et un terminal prêt pour les commandes `sudo` si le script les demande) :
 
 ```bash
-# Si ce n'est pas déjà fait
-sudo apt-get update && sudo apt-get install -y git vim
+# Si ce n'est pas déjà fait — exemples par gestionnaire de paquets
+sudo apt install -y git vim      # Debian / Ubuntu
+sudo dnf install -y git vim      # Fedora
+sudo pacman -S git vim           # Arch
+sudo zypper install git vim      # openSUSE
 ```
 ---
 
@@ -25,8 +28,13 @@ linux/
 │   ├── .vimrc
 │   ├── .zshrc
 │   ├── dircolors
-│   ├── mvnuel-agnoster.zsh-theme
-│   └── terminal_profile.dconf
+│   ├── mvnuel-agnoster.zsh-theme   # ⚠️ legacy (v1.x) — plus utilisé (v2.0.0)
+│   ├── terminal_profile.dconf      # profil GNOME Terminal (dconf)
+│   ├── Mvnuel.colorscheme          # Konsole
+│   ├── xfce4-terminal.rc           # xfce4-terminal
+│   ├── alacritty-mvnuel.toml       # Alacritty
+│   ├── kitty-mvnuel.conf           # Kitty
+│   └── wezterm-mvnuel.lua          # WezTerm
 ├── fonts/
 │   ├── RobotoMono/          # Polices Powerline
 │   └── install.sh
@@ -39,7 +47,7 @@ linux/
 └── README.md
 ```
 
-Les scripts **copient** ou **appliquent** ce qui est dans `configs/` et `fonts/` vers ton répertoire utilisateur et le profil GNOME Terminal quand c’est prévu.
+Les scripts **copient** ou **appliquent** ce qui est dans `configs/` et `fonts/` vers ton répertoire utilisateur, ainsi que le profil du terminal détecté (GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty ou WezTerm).
 
 ---
 
@@ -51,7 +59,7 @@ Les scripts **copient** ou **appliquent** ce qui est dans `configs/` et `fonts/`
 ### Mode step (Installation étapée)
 - **`install_powerline.sh`** : pose les bases visuelles (polices, chaîne Powerline côté Vim/outils).
 - **`install_terminal.sh`** : met en place le shell **Zsh** et **Oh My Zsh**.
-- **`install_profile.sh`** : termine la personnalisation (fichiers dans ton `$HOME`, thème Mvnuel, couleurs du terminal GNOME si ton environnement le permet).
+- **`install_profile.sh`** : termine la personnalisation (fichiers dans ton `$HOME`, thème Mvnuel, couleurs du terminal détecté — GNOME Terminal, Konsole, xfce4-terminal, Alacritty, Kitty ou WezTerm).
 ---
 ### Désinstallation
 - **`uninstall.sh`** : revient en arrière **proprement** sur ce que le projet a installé (avec des options pour aller plus loin).

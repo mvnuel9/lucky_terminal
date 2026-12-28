@@ -4,13 +4,14 @@
 # Path to your oh-my-zsh installation.
   export ZSH=~/.oh-my-zsh
 
+# oh-my-posh (moteur de prompt unifié) est installé dans ~/.local/bin.
+export PATH="$HOME/.local/bin:$PATH"
+
 # Afficher le venv dans le thème (segment Powerline)
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 
-# Set name of the theme to load. Optionally, if you set this to "random"
-# it'll load a random theme each time that oh-my-zsh is loaded.
-# See https://github.com/robbyrussell/oh-my-zsh/wiki/Themes
-ZSH_THEME="mvnuel-agnoster"
+# Le prompt est géré par oh-my-posh (voir l'appel `oh-my-posh init zsh` plus bas),
+# pas par un thème Oh My Zsh. Le framework reste utilisé pour les plugins.
 
 # Set list of themes to load
 # Setting this variable when ZSH_THEME=random
@@ -68,6 +69,9 @@ plugins=(
 )
 
 source $ZSH/oh-my-zsh.sh
+
+# Prompt Mvnuel via oh-my-posh (thème copié dans ~/.config/mvnuel/mvnuel.omp.json).
+eval "$(oh-my-posh init zsh --config ~/.config/mvnuel/mvnuel.omp.json)"
 
 # ls : palette Mvnuel (~/.dircolors installé par linux/install_profile.sh)
 if [[ -f ~/.dircolors ]] && command -v dircolors >/dev/null; then

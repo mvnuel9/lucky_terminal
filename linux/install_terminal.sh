@@ -10,6 +10,8 @@
 #   OHMYZSH_INSTALL_SHA256  SHA256 attendu du script (défaut : vide = pas de vérif).
 #                           Fortement recommandé en CI/production pour fiabiliser
 #                           l'installation face à une modification du script distant.
+#   OHMYPOSH_VERSION        Version du binaire oh-my-posh (défaut : v33.6.1).
+#   OHMYPOSH_SHA256         SHA256 attendu du binaire (défaut : lu dans checksums.txt).
 #
 set -euo pipefail
 
@@ -28,15 +30,25 @@ for arg in ${LUCKY_REMAINING_ARGS[@]+"${LUCKY_REMAINING_ARGS[@]}"}; do
   esac
 done
 
-require_cmd apt-get "distribution à base de Debian/Ubuntu requise"
+PKG_MANAGER="$(lucky_pkg_manager)"
+DISTRO="$(lucky_distro)"
+[[ "$PKG_MANAGER" != "unknown" ]] || die "Gestionnaire de paquets introuvable (apt/dnf/pacman/zypper). Distribution détectée : $DISTRO." "$LUCKY_EXIT_UNSUPPORTED_OS"
 
 OHMYZSH_INSTALL_URL="${OHMYZSH_INSTALL_URL:-https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh}"
 OHMYZSH_INSTALL_SHA256="${OHMYZSH_INSTALL_SHA256:-}"
 
-log_info "=== Installation Zsh + Oh My Zsh (Linux) ==="
+log_info "=== Installation Zsh + Oh My Zsh (Linux / $DISTRO) ==="
 
-log_info "Installation de git-core, zsh, curl via apt..."
-lucky_run sudo apt install -y git-core zsh curl
+# Paquets selon la distribution : Debian/Ubuntu expose `git-core` (git minimal),
+# les autres exposent `git`.
+PKGS=()
+case "$PKG_MANAGER" in
+  apt) PKGS=(git-core zsh curl) ;;
+  dnf | pacman | zypper) PKGS=(git zsh curl) ;;
+  *) die "Gestionnaire non géré : $PKG_MANAGER" "$LUCKY_EXIT_UNSUPPORTED_OS" ;;
+esac
+log_info "Installation de ${PKGS[*]} via $PKG_MANAGER..."
+lucky_pkg_install "${PKGS[@]}"
 
 if [[ -d "${HOME}/.oh-my-zsh" ]]; then
   # shellcheck disable=SC2088  # message informatif : on affiche le chemin avec ~ pour l'utilisateur
@@ -54,6 +66,9 @@ else
     sh "$installer"
   fi
 fi
+
+log_info "Installation du moteur de prompt oh-my-posh..."
+lucky_install_ohmyposh
 
 echo ""
 log_ok "Étape Terminal terminée."
