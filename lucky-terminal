@@ -55,7 +55,7 @@ EOF
 }
 
 get_version() {
-  lucky_resolve_version "${SCRIPT_DIR}"
+  printf '%s\n' "$(lucky_resolve_version "${SCRIPT_DIR}")"
 }
 
 theme_active() {
