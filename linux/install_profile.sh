@@ -57,6 +57,7 @@ clone_omz_plugin() {
   else
     log_info "    clone ${name} @ ${ref}"
     lucky_run git clone --depth=1 --branch "$ref" "$url" "${ZSH_CUSTOM}/${name}"
+    lucky_state_set "plugin_${name}"
   fi
 }
 clone_omz_plugin "https://github.com/zsh-users/zsh-syntax-highlighting.git" "$ZSH_SYNTAX_HIGHLIGHTING_REF"
@@ -94,6 +95,10 @@ if command -v dconf >/dev/null 2>&1; then
   if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
     log_info "[dry-run] dconf load/write sur /org/gnome/terminal/legacy/profiles:/"
   else
+    previous_default="$(dconf read /org/gnome/terminal/legacy/profiles:/default || true)"
+    if [[ "$previous_default" != *fb358fc9-49ea-4252-ad34-1d25c649e633* ]]; then
+      lucky_state_set gnome_default "${previous_default:-unset}"
+    fi
     dconf load /org/gnome/terminal/legacy/profiles:/:fb358fc9-49ea-4252-ad34-1d25c649e633/ <"${CONFIGS}/terminal_profile.dconf"
 
     add_list_id=fb358fc9-49ea-4252-ad34-1d25c649e633
@@ -215,6 +220,11 @@ if [[ "${MVNUEL_ENABLE_FISH:-0}" == "1" ]]; then
 fi
 
 log_info "[+] Bascule du shell par défaut vers zsh..."
+previous_shell="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7 || true)"
+previous_shell="${previous_shell:-${SHELL:-}}"
+if [[ -n "$previous_shell" && "$previous_shell" != */zsh ]]; then
+  lucky_state_set shell_before "$previous_shell"
+fi
 lucky_run chsh -s "$(command -v zsh)"
 
 echo ""

@@ -36,6 +36,11 @@ log_info "=== Installation Powerline (Linux / $DISTRO) ==="
 
 MVNUEL_VIM_POWERLINE="${MVNUEL_VIM_POWERLINE:-0}"
 
+# Polices déjà là avant toute installation : la désinstallation les laissera.
+if [[ -d "$HOME/.fonts/RobotoMono" ]] && ! lucky_was_installed; then
+  lucky_state_set fonts_preexisting
+fi
+
 log_info "[1/4] Installation des polices via $PKG_MANAGER (dépendances Python si support Vim)..."
 case "$PKG_MANAGER" in
   apt)
@@ -76,6 +81,8 @@ if [[ "$MVNUEL_VIM_POWERLINE" == "1" ]]; then
   export PATH="$HOME/.local/bin:$PATH"
 
   log_info "    Installation de powerline-status via pipx..."
+  had_powerline=0
+  if pipx list 2>/dev/null | grep -q powerline-status; then had_powerline=1; fi
   POWERLINE_STATUS_VERSION="${POWERLINE_STATUS_VERSION:-}"
   if [[ -n "$POWERLINE_STATUS_VERSION" ]]; then
     log_info "    version épinglée : $POWERLINE_STATUS_VERSION"
@@ -83,6 +90,7 @@ if [[ "$MVNUEL_VIM_POWERLINE" == "1" ]]; then
   else
     lucky_run pipx install powerline-status
   fi
+  [[ "$had_powerline" -eq 1 ]] || lucky_state_set pipx_powerline
 else
   log_info "[2/4] Support Vim désactivé (MVNUEL_VIM_POWERLINE=0) — pipx + powerline-status ignorés."
 fi

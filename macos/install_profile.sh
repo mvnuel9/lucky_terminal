@@ -56,6 +56,7 @@ clone_omz_plugin() {
   else
     log_info "    clone ${name} @ ${ref}"
     lucky_run git clone --depth=1 --branch "$ref" "$url" "${ZSH_CUSTOM}/${name}"
+    lucky_state_set "plugin_${name}"
   fi
 }
 clone_omz_plugin "https://github.com/zsh-users/zsh-syntax-highlighting.git" "$ZSH_SYNTAX_HIGHLIGHTING_REF"
@@ -97,7 +98,8 @@ elif ! command -v python3 >/dev/null 2>&1; then
 elif [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
   log_info "[dry-run] python3 plistlib update de Library/Preferences/com.apple.Terminal.plist"
 else
-  python3 - "${TERMINAL_APP_PROFILE}" "${TERMINAL_PROFILE_NAME}" <<'PY'
+  previous_file="$(mktemp -t lucky-terminal-prefs-XXXXXX)"
+  python3 - "${TERMINAL_APP_PROFILE}" "${TERMINAL_PROFILE_NAME}" "$previous_file" <<'PY'
 import plistlib
 import sys
 from pathlib import Path
@@ -129,6 +131,14 @@ ws = prefs.get("Window Settings")
 if not isinstance(ws, dict):
     ws = {}
 prefs["Window Settings"] = ws
+# Réglages d'avant installation, pour la désinstallation.
+with open(sys.argv[3], "w", encoding="utf-8") as f:
+    if name not in ws:
+        f.write("terminal_profile=created\n")
+    for key, state in (("Default Window Settings", "terminal_default"),
+                       ("Startup Window Settings", "terminal_startup")):
+        if prefs.get(key) != name:
+            f.write("%s=%s\n" % (state, prefs.get(key) or "unset"))
 ws[name] = profile
 prefs["Default Window Settings"] = name
 prefs["Startup Window Settings"] = name
@@ -139,6 +149,10 @@ with open(prefs_path, "wb") as f:
 
 print(f"    Profil « {name} » enregistré dans les préférences Terminal.app (défaut + démarrage).")
 PY
+  while IFS='=' read -r key value; do
+    lucky_state_set "$key" "$value"
+  done <"$previous_file"
+  rm -f "$previous_file"
   log_info "Fermez puis rouvrez Terminal.app (ou nouvelle fenêtre) pour appliquer."
 fi
 

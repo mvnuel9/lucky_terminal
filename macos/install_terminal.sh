@@ -46,6 +46,10 @@ else
   log_info "(sans changer le shell ni ouvrir un nouveau zsh à la fin)"
   export RUNZSH=no
   export CHSH=no
+  # Ne pas toucher au ~/.zshrc existant : install_profile.sh le sauvegarde.
+  export KEEP_ZSHRC=yes
+  had_zshrc=0
+  [[ -e "${HOME}/.zshrc" ]] && had_zshrc=1
   tmp_dir="$(mktemp -d -t lucky-ohmyzsh-XXXXXX)"
   # shellcheck disable=SC2064
   trap "rm -rf '$tmp_dir'" EXIT
@@ -55,10 +59,16 @@ else
     log_info "[dry-run] sh \"$installer\""
   else
     sh "$installer"
+    lucky_state_set omz
+    # Le modèle créé par Oh My Zsh n'est pas un réglage de l'utilisateur.
+    [[ "$had_zshrc" -eq 1 ]] || rm -f "${HOME}/.zshrc"
   fi
 fi
 
 log_info "Fichiers placeholders pour ~/.zshrc (~/.aliases, ~/.functions)..."
+for name in aliases functions; do
+  [[ -e "${HOME}/.${name}" ]] || lucky_state_set "${name}_created"
+done
 lucky_run touch "${HOME}/.aliases" "${HOME}/.functions"
 
 log_info "Installation du moteur de prompt oh-my-posh..."

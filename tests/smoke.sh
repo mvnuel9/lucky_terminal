@@ -3,7 +3,7 @@
 # tests/smoke.sh — Smoke tests Bash pour Lucky Terminal.
 #
 # Ne fait AUCUN effet de bord : pas d'install, pas de suppression réelle, pas
-# de téléchargement réseau. Vérifie trois choses :
+# de téléchargement réseau. Vérifie :
 #
 #   1. `bash -n` passe sur chaque script *.sh versionné (syntaxe).
 #   2. `<script> --help` renvoie 0 pour chaque script utilisateur de l'OS courant.
@@ -11,6 +11,8 @@
 #   4. `theme list|preview|set --dry-run` fonctionne (moteur Oh My Posh).
 #   5. Non-régression : install_profile lancé deux fois dans un HOME factice
 #      (commandes système simulées), et quelques contrôles statiques.
+#   6. Installation complète puis désinstallation dans un HOME factice : les
+#      fichiers et réglages présents avant l'installation doivent revenir.
 #
 # Usage :
 #   ./tests/smoke.sh                          # auto-détection OS
@@ -103,7 +105,7 @@ rel_path() {
 }
 
 # --- 1) Syntax check sur tous les *.sh versionnés (+ lucky-terminal) --------
-log_info "[1/5] bash -n sur les scripts *.sh..."
+log_info "[1/6] bash -n sur les scripts *.sh..."
 SH_FILES=()
 if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse >/dev/null 2>&1; then
   while IFS= read -r line; do
@@ -124,7 +126,7 @@ else
 fi
 
 # --- 2) --help exit 0 --------------------------------------------------------
-log_info "[2/5] --help sur les scripts utilisateur..."
+log_info "[2/6] --help sur les scripts utilisateur..."
 
 HELP_TARGETS_COMMON=("lucky-terminal" "scripts/lint.sh" "scripts/bundle.sh" "scripts/release.sh" "scripts/doctor.sh" "scripts/rollback.sh" "scripts/update.sh")
 
@@ -167,9 +169,9 @@ done
 
 # --- 3) --dry-run --yes sur purge/uninstall ----------------------------------
 if [[ "$SKIP_DRY_RUN" -eq 1 ]]; then
-  log_info "[3/5] --dry-run --yes SKIPPED (--skip-dry-run)"
+  log_info "[3/6] --dry-run --yes SKIPPED (--skip-dry-run)"
 else
-  log_info "[3/5] --dry-run --yes sur purge/uninstall..."
+  log_info "[3/6] --dry-run --yes sur purge/uninstall..."
   case "$TARGET_OS" in
     linux)
       DRY_TARGETS=(
@@ -195,7 +197,7 @@ else
 fi
 
 # --- 4) theme (moteur Oh My Posh) ------------------------------------------
-log_info "[4/5] theme (Oh My Posh)..."
+log_info "[4/6] theme (Oh My Posh)..."
 
 run_test "theme list" bash "${REPO_ROOT}/lucky-terminal" theme list
 run_test "theme preview automnale" bash "${REPO_ROOT}/lucky-terminal" theme preview automnale
@@ -213,7 +215,7 @@ else
 fi
 
 # --- 5) non-régression (HOME factice) ---------------------------------------
-log_info "[5/5] non-régression installation..."
+log_info "[5/6] non-régression installation..."
 
 check() {
   # check "label" cmd args... : PASS si la commande réussit.
@@ -290,6 +292,170 @@ EOF
   fi
 
   run_test "rollback sans argument" env HOME="$fake_home" /bin/bash "${REPO_ROOT}/scripts/rollback.sh"
+  rm -rf "$sandbox"
+fi
+
+# --- 6) installation puis désinstallation (HOME factice) --------------------
+log_info "[6/6] installation puis désinstallation..."
+
+# Simule le système et le réseau : rien ne sort du bac à sable.
+make_sandbox() {
+  sandbox="$(mktemp -d -t lucky-smoke-uninstall-XXXXXX)"
+  fake_home="$sandbox/home"
+  stubs="$sandbox/bin"
+  mkdir -p "$stubs" "$fake_home" "$sandbox/dconf" "$sandbox/net"
+  printf '/bin/bash\n' >"$sandbox/shell"
+
+  local cmd
+  for cmd in zsh fish sudo apt-get brew fc-cache wget konsole alacritty kitty wezterm xfce4-terminal; do
+    printf '#!/bin/sh\nexit 0\n' >"$stubs/$cmd"
+  done
+  # pipx : mémorise si powerline-status est installé.
+  cat >"$stubs/pipx" <<EOF
+#!/bin/sh
+case "\$1" in
+  list) cat "$sandbox/pipx" 2>/dev/null || true ;;
+  install) echo powerline-status >"$sandbox/pipx" ;;
+  uninstall) rm -f "$sandbox/pipx" ;;
+esac
+EOF
+  # shellcheck disable=SC2016  # $2 et $(cat) sont évalués par le script simulé
+  printf '#!/bin/sh\nprintf "%%s\\n" "$2" >"%s"\n' "$sandbox/shell" >"$stubs/chsh"
+  # shellcheck disable=SC2016
+  printf '#!/bin/sh\necho "u:x:1:1::/h:$(cat "%s")"\n' "$sandbox/shell" >"$stubs/getent"
+  cat >"$stubs/git" <<'EOF'
+#!/bin/sh
+[ "$1" = clone ] || exit 1
+for last; do :; done
+mkdir -p "$last"
+EOF
+  cat >"$stubs/dconf" <<EOF
+#!/bin/sh
+db="$sandbox/dconf"
+key() { printf '%s' "\$1" | tr '/:' '__'; }
+case "\$1" in
+  read) cat "\$db/\$(key "\$2")" 2>/dev/null || true ;;
+  write) printf '%s\n' "\$3" >"\$db/\$(key "\$2")" ;;
+  load) cat >"\$db/\$(key "\$2")" ;;
+  reset) if [ "\$2" = -f ]; then rm -f "\$db/\$(key "\$3")"*; else rm -f "\$db/\$(key "\$2")"; fi ;;
+esac
+EOF
+
+  # Faux installeur Oh My Zsh (même traitement de ~/.zshrc que le vrai).
+  cat >"$sandbox/net/install.sh" <<'EOF'
+omz="$HOME/.oh-my-zsh"
+mkdir -p "$omz/custom/plugins" "$omz/templates"
+printf 'export ZSH=x\nZSH_THEME="robbyrussell"\n' >"$omz/templates/zshrc.zsh-template"
+if [ ! -f "$HOME/.zshrc" ] || [ "${KEEP_ZSHRC:-no}" != yes ]; then
+  [ -f "$HOME/.zshrc" ] && mv "$HOME/.zshrc" "$HOME/.zshrc.pre-oh-my-zsh"
+  cp "$omz/templates/zshrc.zsh-template" "$HOME/.zshrc"
+fi
+EOF
+  printf 'faux oh-my-posh\n' >"$sandbox/net/posh"
+  local sum asset
+  sum="$(lucky_sha256 "$sandbox/net/posh")"
+  for asset in linux-amd64 linux-arm64 darwin-amd64 darwin-arm64; do
+    printf '%s  posh-%s\n' "$sum" "$asset"
+  done >"$sandbox/net/checksums.txt"
+  cat >"$stubs/curl" <<EOF
+#!/bin/sh
+out=""
+while [ \$# -gt 1 ]; do
+  [ "\$1" = --output ] && out="\$2"
+  shift
+done
+case "\$1" in
+  */install.sh) cp "$sandbox/net/install.sh" "\$out" ;;
+  */checksums.txt) cp "$sandbox/net/checksums.txt" "\$out" ;;
+  */posh-*) cp "$sandbox/net/posh" "\$out" ;;
+esac
+EOF
+  chmod +x "$stubs"/*
+}
+
+# shellcheck disable=SC2329  # appelée indirectement par run_test
+in_sandbox() {
+  # in_sandbox <script du dépôt> [args...]
+  local script="$1"
+  shift
+  env HOME="$fake_home" PATH="$stubs:/usr/bin:/bin" SHELL=/bin/bash \
+    MVNUEL_VIM_POWERLINE=1 MVNUEL_ENABLE_BASH=1 MVNUEL_ENABLE_FISH=1 \
+    /bin/bash "${REPO_ROOT}/${script}" "$@" </dev/null
+}
+
+snapshot() {
+  # Contenu du HOME et de dconf, sauvegardes d'installation exclues.
+  local f
+  (cd "$sandbox" && find home dconf -type f ! -name '*.bak.mvnuel-*' | LC_ALL=C sort \
+    | while IFS= read -r f; do printf '%s %s\n' "$f" "$(cksum <"$f")"; done)
+}
+
+# shellcheck disable=SC2329  # appelée indirectement par check
+same_as() { [[ "$1" == "$(snapshot)" ]]; }
+
+if [[ "$TARGET_OS" != "$(lucky_os)" ]] || [[ "$TARGET_OS" == "unknown" ]]; then
+  log_warn "SKIP  désinstallation factice (OS ciblé différent de l'hôte)"
+else
+  # a) HOME vierge : tout ce qui a été ajouté disparaît.
+  make_sandbox
+  before="$(snapshot)"
+  run_test "vierge : install" in_sandbox "${TARGET_OS}/install.sh" --yes
+  run_test "vierge : uninstall --yes" in_sandbox "${TARGET_OS}/uninstall.sh" --yes
+  check "vierge : aucun fichier restant" same_as "$before"
+  check "vierge : Oh My Zsh retiré" test ! -e "$fake_home/.oh-my-zsh"
+  rm -rf "$sandbox"
+
+  # b) Réglages personnels : ils reviennent à l'identique.
+  make_sandbox
+  mkdir -p "$fake_home/.config/kitty" "$fake_home/.config/alacritty" "$fake_home/.config/wezterm" \
+    "$fake_home/.config/fish" "$fake_home/.config/xfce4/terminal" "$fake_home/.local/share/konsole"
+  for f in .zshrc .vimrc .bashrc .dircolors .config/kitty/kitty.conf .config/alacritty/alacritty.toml \
+    .config/wezterm/wezterm.lua .config/fish/config.fish .config/xfce4/terminal/terminalrc \
+    .local/share/konsole/Mvnuel.colorscheme; do
+    # « mvnuel » dans un chemin perso ne doit pas faire passer le fichier pour le nôtre.
+    printf '# perso %s /home/mvnuel\n' "$f" >"$fake_home/$f"
+  done
+  if [[ "$TARGET_OS" == "linux" ]]; then
+    printf "['aaaa']\n" >"$sandbox/dconf/_org_gnome_terminal_legacy_profiles__list"
+    printf "'aaaa'\n" >"$sandbox/dconf/_org_gnome_terminal_legacy_profiles__default"
+  fi
+  before="$(snapshot)"
+  run_test "perso : install" in_sandbox "${TARGET_OS}/install.sh" --yes
+  run_test "perso : réinstallation" in_sandbox "${TARGET_OS}/install.sh" --yes
+  installed="$(snapshot)"
+  run_test "perso : uninstall --dry-run" in_sandbox "${TARGET_OS}/uninstall.sh" --yes --dry-run
+  check "perso : --dry-run ne modifie rien" same_as "$installed"
+  run_test "perso : uninstall --yes" in_sandbox "${TARGET_OS}/uninstall.sh" --yes
+  check "perso : état d'origine retrouvé" same_as "$before"
+  check "perso : shell de connexion rétabli" grep -qx '/bin/bash' "$sandbox/shell"
+  run_test "perso : second uninstall" in_sandbox "${TARGET_OS}/uninstall.sh" --yes
+  check "perso : second passage sans effet" same_as "$before"
+  rm -rf "$sandbox"
+
+  # c) Outils présents avant Lucky Terminal : jamais retirés par --yes.
+  make_sandbox
+  mkdir -p "$fake_home/.oh-my-zsh/custom/plugins/zsh-autosuggestions" "$fake_home/.local/bin"
+  printf 'mon omz\n' >"$fake_home/.oh-my-zsh/custom/plugins/zsh-autosuggestions/perso"
+  cp "$sandbox/net/posh" "$fake_home/.local/bin/oh-my-posh"
+  echo powerline-status >"$sandbox/pipx"
+  run_test "préexistant : install" in_sandbox "${TARGET_OS}/install.sh" --yes
+  run_test "préexistant : uninstall --yes" in_sandbox "${TARGET_OS}/uninstall.sh" --yes
+  check "préexistant : oh-my-posh conservé" test -f "$fake_home/.local/bin/oh-my-posh"
+  check "préexistant : Oh My Zsh conservé" test -f "$fake_home/.oh-my-zsh/custom/plugins/zsh-autosuggestions/perso"
+  check "préexistant : plug-in ajouté retiré" test ! -e "$fake_home/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting"
+  check "préexistant : powerline-status conservé" test -f "$sandbox/pipx"
+  rm -rf "$sandbox"
+
+  # d) Installation d'une version antérieure (sans journal) : le vrai ~/.zshrc
+  #    est celui renommé par Oh My Zsh, pas le modèle sauvegardé ensuite.
+  make_sandbox
+  HOME="$fake_home" sh "$sandbox/net/install.sh"
+  printf '# perso\n' >"$fake_home/.zshrc.pre-oh-my-zsh"
+  cp "$fake_home/.zshrc" "$fake_home/.zshrc.bak.mvnuel-20250101-000000"
+  cp "${REPO_ROOT}/${TARGET_OS}/configs/.zshrc" "$fake_home/.zshrc"
+  run_test "sans journal : uninstall --yes" in_sandbox "${TARGET_OS}/uninstall.sh" --yes
+  check "sans journal : ~/.zshrc d'origine restauré" grep -qx '# perso' "$fake_home/.zshrc"
+  check "sans journal : Oh My Zsh conservé" test -d "$fake_home/.oh-my-zsh"
   rm -rf "$sandbox"
 fi
 

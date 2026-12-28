@@ -151,6 +151,42 @@ lucky_pkg_install() {
   esac
 }
 
+# --- Journal d'installation ----------------------------------------------
+# ~/.config/mvnuel/install-state (lignes « clé=valeur ») note ce que Lucky
+# Terminal a réellement ajouté. La désinstallation ne retire sans question que
+# ce qui y figure : ce que l'utilisateur avait déjà n'y est jamais inscrit.
+lucky_state_file() { printf '%s' "$HOME/.config/mvnuel/install-state"; }
+
+lucky_state_has() { grep -q "^$1=" "$(lucky_state_file)" 2>/dev/null; }
+
+lucky_state_get() { sed -n "s|^$1=||p" "$(lucky_state_file)" 2>/dev/null | head -1 || true; }
+
+lucky_state_del() {
+  local file tmp
+  file="$(lucky_state_file)"
+  [[ "${LUCKY_DRY_RUN:-0}" -ne 1 && -f "$file" ]] || return 0
+  tmp="$(grep -v "^$1=" "$file" || true)"
+  if [[ -n "$tmp" ]]; then
+    printf '%s\n' "$tmp" >"$file"
+  else
+    rm -f "$file"
+  fi
+}
+
+lucky_state_set() {
+  local file
+  file="$(lucky_state_file)"
+  [[ "${LUCKY_DRY_RUN:-0}" -ne 1 ]] || return 0
+  lucky_state_del "$1"
+  mkdir -p "$(dirname "$file")"
+  printf '%s=%s\n' "$1" "${2:-1}" >>"$file"
+}
+
+# Vrai si une installation de Lucky Terminal est déjà en place.
+lucky_was_installed() {
+  [[ -f "$HOME/.config/mvnuel/version" || -f "$HOME/.config/mvnuel/mvnuel.omp.json" ]]
+}
+
 # lucky_install_ohmyposh
 # Installe le binaire oh-my-posh (moteur de prompt unifié) dans ~/.local/bin,
 # depuis les releases GitHub, avec vérification SHA256 contre checksums.txt.
@@ -191,9 +227,15 @@ lucky_install_ohmyposh() {
   fi
   lucky_verify_sha256 "$tmp_dir/$asset" "$expected"
 
+  local existed=0
+  [[ -e "$HOME/.local/bin/oh-my-posh" ]] && existed=1
   lucky_run mkdir -p "$HOME/.local/bin"
   lucky_run cp "$tmp_dir/$asset" "$HOME/.local/bin/oh-my-posh"
   lucky_run chmod +x "$HOME/.local/bin/oh-my-posh"
+  # Un binaire déjà présent avant Lucky Terminal n'est jamais inscrit.
+  if [[ "$existed" -eq 0 ]] || lucky_state_has omp_sha; then
+    lucky_state_set omp_sha "$(lucky_sha256 "$HOME/.local/bin/oh-my-posh")"
+  fi
   log_ok "oh-my-posh installé : $HOME/.local/bin/oh-my-posh ($version)"
 }
 

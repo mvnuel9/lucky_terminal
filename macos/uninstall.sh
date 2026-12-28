@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 #
-# Retire une partie des éléments installés par macos/install.sh
-# (sans tout supprimer aveuglément).
+# Retire ce que macos/install.sh a ajouté et restaure, depuis leurs sauvegardes
+# .bak.mvnuel-*, les fichiers que vous aviez avant l'installation. Ce que le
+# journal d'installation (~/.config/mvnuel/install-state) n'attribue pas à
+# Lucky Terminal (oh-my-posh, Oh My Zsh, plug-ins...) n'est jamais retiré par --yes.
 #
 # Usage :
-#   ./macos/uninstall.sh               # demande confirmation pour les polices
+#   ./macos/uninstall.sh               # demande confirmation avant les retraits
 #   ./macos/uninstall.sh --yes         # sans invite
 #   ./macos/uninstall.sh --dry-run     # montre les commandes sans les exécuter
 #
@@ -13,6 +15,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../scripts/_common.sh
 . "${SCRIPT_DIR}/../scripts/_common.sh"
+# shellcheck source=../scripts/_uninstall.sh
+. "${SCRIPT_DIR}/../scripts/_uninstall.sh"
 
 if [[ "$(lucky_os)" != "macos" ]]; then
   die "Prévu pour macOS." "$LUCKY_EXIT_UNSUPPORTED_OS"
@@ -31,27 +35,24 @@ for arg in ${LUCKY_REMAINING_ARGS[@]+"${LUCKY_REMAINING_ARGS[@]}"}; do
   esac
 done
 
-log_info "==> pipx : désinstallation de powerline-status..."
-if command -v pipx >/dev/null 2>&1; then
-  lucky_run pipx uninstall powerline-status 2>/dev/null || true
-fi
+log_info "[1/4] powerline-status et ~/.vimrc..."
+lucky_remove_powerline_status
+lucky_restore_or_remove "$HOME/.vimrc" "$LUCKY_MARK_VIMRC" "${SCRIPT_DIR}/configs/.vimrc"
 
-log_info "==> Polices RobotoMono dans ~/Library/Fonts ..."
-if [[ -d "${HOME}/Library/Fonts/RobotoMono" ]]; then
-  if confirm "Supprimer ~/Library/Fonts/RobotoMono ?"; then
-    lucky_run rm -rf "${HOME}/Library/Fonts/RobotoMono"
-  fi
-fi
+log_info "[2/4] Polices et Terminal.app..."
+lucky_remove_fonts "${SCRIPT_DIR}/fonts/RobotoMono" "$HOME/Library/Fonts/RobotoMono"
+lucky_remove_terminal_app_profile "Mvnuel"
 
-log_info "==> Sauvegardes ~/.zshrc et ~/.vimrc..."
-TS="$(date +%Y%m%d-%H%M%S)"
-if [[ -f "${HOME}/.zshrc" ]]; then
-  lucky_run mv "${HOME}/.zshrc" "${HOME}/.zshrc.bak.mvnuel-${TS}"
-fi
-if [[ -f "${HOME}/.vimrc" ]] && grep -q 'powerline/bindings/vim' "${HOME}/.vimrc" 2>/dev/null; then
-  lucky_run mv "${HOME}/.vimrc" "${HOME}/.vimrc.bak.mvnuel-${TS}"
-fi
+log_info "[3/4] Configurations des shells..."
+lucky_restore_zshrc "${SCRIPT_DIR}/configs/.zshrc"
+lucky_restore_or_remove "$HOME/.dircolors" "$LUCKY_MARK_DIRCOLORS" "${SCRIPT_DIR}/configs/dircolors"
+lucky_restore_or_remove "$HOME/.dircolors.terminal" "$LUCKY_MARK_DIRCOLORS" "${SCRIPT_DIR}/configs/dircolors.terminal"
+
+log_info "[4/4] Oh My Zsh, oh-my-posh et ~/.config/mvnuel..."
+lucky_remove_ohmyzsh "${SCRIPT_DIR}/configs"
+lucky_remove_ohmyposh
+lucky_remove_mvnuel_dir "${SCRIPT_DIR}/.."
 
 echo ""
-log_info "Oh My Zsh n'a pas été supprimé. Pour le retirer : exécutez le script officiel ou supprimez ~/.oh-my-zsh"
-log_info "Profil iTerm2 / Terminal : à réinitialiser à la main dans les préférences."
+log_ok "Terminé. Fermez tous les terminaux, puis rouvrez-en un."
+log_info "iTerm2 : le préréglage de couleurs importé à la main est à retirer dans les préférences."
