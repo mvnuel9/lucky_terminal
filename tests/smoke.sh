@@ -224,11 +224,13 @@ check() {
   record "$label" "$rc"
 }
 
+# shellcheck disable=SC2329  # appelée indirectement par check
 count_is() {
   # count_is <attendu> <motif fixe> <fichier>
   [[ "$({ grep -oF -- "$2" "$3" 2>/dev/null || true; } | wc -l | tr -d ' ')" -eq "$1" ]]
 }
 
+# shellcheck disable=SC2329  # appelée indirectement par check
 no_match() {
   ! grep -qE -- "$1" "${@:2}"
 }
@@ -279,7 +281,7 @@ EOF
   run_test "install_profile (2e passage)" run_profile
 
   backups=("$fake_home"/.zshrc.bak.mvnuel-*)
-  check "~/.zshrc personnel sauvegardé" grep -q 'reglage-perso' "${backups[0]}"
+  check ".zshrc personnel sauvegardé" grep -q 'reglage-perso' "${backups[0]}"
   check "une seule sauvegarde après réinstallation" test "${#backups[@]}" -eq 1 -a -f "${backups[0]}"
 
   if [[ "$TARGET_OS" == "linux" ]]; then
