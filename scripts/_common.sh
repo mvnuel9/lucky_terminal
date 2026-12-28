@@ -332,7 +332,7 @@ lucky_install_zshrc() {
         log_warn "Vous avez modifié ~/.zshrc depuis son installation."
         log_warn "Placez vos ajouts dans ~/.zshrc.local : il n'est jamais remplacé."
         if ! lucky_confirm_explicit "Remplacer ~/.zshrc (une sauvegarde sera gardée) ?"; then
-          log_warn "~/.zshrc conservé. Nouvelle version : ~/.zshrc.lucky-new"
+          log_warn "Fichier ~/.zshrc conservé. Nouvelle version : ~/.zshrc.lucky-new"
           lucky_run cp "$src" "$dest.lucky-new"
           return 0
         fi
