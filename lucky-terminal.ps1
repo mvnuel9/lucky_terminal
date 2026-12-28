@@ -155,8 +155,9 @@ function Get-LuckyLatestVersion {
 function Invoke-LuckyUpdate {
     param([string[]]$UpdateArgs)
     $checkOnly = ($UpdateArgs -contains "check") -or ($UpdateArgs -contains "--check")
+    $packaged = Test-Path -LiteralPath (Join-Path $scriptDir "packaged")
 
-    $installed = Get-LuckyInstalledVersion
+    $installed = if ($packaged) { Get-LuckyVersion } else { Get-LuckyInstalledVersion }
     Write-Host "Version installée : $installed"
 
     try {
@@ -173,6 +174,24 @@ function Invoke-LuckyUpdate {
         }
         Write-Host "Mise à jour disponible : $installed -> $latest"
         exit 1
+    }
+
+    # Installé par .msi : le .msi remplace les fichiers ; on ne fait ici que
+    # réappliquer la configuration du compte.
+    if ($packaged) {
+        $marker = Join-Path $HOME ".config\mvnuel\version"
+        if ((Test-Path -LiteralPath $marker) -and
+            ((Get-Content -LiteralPath $marker -Raw).Trim() -ne $installed)) {
+            Write-Host "Nouvelle version installee : reapplication de la configuration..."
+            & (Join-Path $scriptDir "windows\install_profile.ps1") -Yes -DryRun:$DryRun
+        }
+        if ([version]$installed -ge [version]$latest) {
+            Write-Host "[OK] Lucky Terminal est a jour ($installed)."
+        } else {
+            Write-Host "Nouvelle version disponible : $latest. Installez le .msi puis relancez « lucky-terminal update » :"
+            Write-Host "  https://github.com/mvnuel9/lucky_terminal/releases/latest"
+        }
+        return
     }
 
     if ($installed -eq $latest) {
@@ -248,7 +267,7 @@ switch ($Command) {
         & (Join-Path $scriptDir "windows\doctor.ps1")
     }
     "update" {
-        Invoke-LuckyUpdate -Args $Remaining
+        Invoke-LuckyUpdate -UpdateArgs $Remaining
     }
     "theme" {
         $sub = if ($Remaining.Count -gt 0) { $Remaining[0] } else { "" }
@@ -267,6 +286,9 @@ switch ($Command) {
         }
     }
     "bundle" {
+        if (-not (Test-Path -LiteralPath (Join-Path $scriptDir "scripts\bundle.sh"))) {
+            Invoke-Die "« bundle » n'est disponible que depuis le dépôt." -ExitCode $Script:Lucky_Exit_MissingFile
+        }
         $bash = Get-Command bash -ErrorAction SilentlyContinue
         if ($bash) {
             & bash (Join-Path $scriptDir "scripts\bundle.sh") @Remaining

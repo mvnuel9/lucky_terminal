@@ -490,6 +490,15 @@ if [[ "$TARGET_OS" == "linux" && "$(lucky_os)" == "linux" ]] && command -v dpkg-
   rm -rf "$pkg"
 fi
 
+# --- installateur .msi (si wixl est installé) --------------------------------
+if [[ "$TARGET_OS" == "linux" && "$(lucky_os)" == "linux" ]] && command -v wixl >/dev/null 2>&1; then
+  log_info "[+] installateur .msi..."
+  pkg="$(mktemp -d -t lucky-smoke-msi-XXXXXX)"
+  run_test "build-msi" bash "${REPO_ROOT}/packaging/windows/build-msi.sh" --version 9.9.9 --out-dir "$pkg"
+  check "msi généré" test -s "$pkg/lucky-terminal_9.9.9.msi"
+  rm -rf "$pkg"
+fi
+
 echo ""
 if [[ "$failures" -eq 0 ]]; then
   log_ok "Smoke Bash : $total tests, 0 échec."

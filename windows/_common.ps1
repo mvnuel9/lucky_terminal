@@ -227,6 +227,35 @@ function Remove-LuckyState {
     }
 }
 
+function Get-LuckyState {
+    param([Parameter(Mandatory = $true)][string]$Key)
+
+    $path = Get-LuckyStatePath
+    if (-not (Test-Path -LiteralPath $path)) {
+        return $null
+    }
+    foreach ($line in (Get-Content -LiteralPath $path)) {
+        if ($line -like "$Key=*") {
+            return $line.Substring($Key.Length + 1)
+        }
+    }
+    return $null
+}
+
+# Empreinte d'un fichier texte, insensible au BOM et aux fins de ligne.
+function Get-LuckyTextHash {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $text = [System.IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text))
+    } finally {
+        $sha.Dispose()
+    }
+    return ([System.BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
+}
+
 function Add-LuckyState {
     param([Parameter(Mandatory = $true)][string]$Key)
 

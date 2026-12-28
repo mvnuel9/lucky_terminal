@@ -276,6 +276,10 @@ Un `~/.zshrc` conservé ne charge `~/.zshrc.local` que s'il contient la ligne `[
 
 > Certains installeurs (nvm, bun…) écrivent directement dans `~/.zshrc` : déplace ces lignes dans `~/.zshrc.local`.
 
+### Installation par `.msi` (Windows)
+
+Même principe que le `.deb` : installer le `.msi`, puis `lucky-terminal install`. Pour mettre à jour, installer le nouveau `.msi` puis `lucky-terminal update`. Les réglages personnels vont dans `profile.local.ps1`, à côté de `$PROFILE` ; un profil modifié et le thème actif sont conservés.
+
 ### Plateformes
 
 - **Linux / macOS** : gérés par `./lucky-terminal` (Bash).

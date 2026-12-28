@@ -110,6 +110,17 @@ if ((Test-Path -LiteralPath $profileTarget) -and
     Write-Host "    Le profil $profileTarget n'est pas celui de Lucky Terminal : conserve."
 }
 
+# Proposition laissee par une mise a jour : retiree si elle est intacte.
+$luckyNew = "$profileTarget.lucky-new"
+$profileSource = Join-Path -Path $scriptDir -ChildPath "configs\Microsoft.PowerShell_profile.ps1"
+if ((Test-Path -LiteralPath $luckyNew) -and
+    ((Get-LuckyTextHash -Path $luckyNew) -eq (Get-LuckyTextHash -Path $profileSource))) {
+    Invoke-LuckyAction -Message "Suppression de $luckyNew" -Action {
+        Remove-Item -LiteralPath $luckyNew -Force
+    }
+}
+Remove-LuckyState -Key "profile_sha"
+
 foreach ($name in @("aliases", "functions")) {
     $path = Join-Path -Path (Split-Path -Parent -Path $profileTarget) -ChildPath "$name.ps1"
     if ((Test-LuckyState -Key "${name}_created") -and (Test-Path -LiteralPath $path) -and

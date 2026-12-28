@@ -45,6 +45,14 @@ Le dossier **`fonts/`** regroupe les polices **Nerd Font** compatibles avec Oh M
 ### Diagnostic
 - **`doctor.ps1`** : vérifie l'état final (version PowerShell, Oh My Posh, modules, profil, thème, polices, Windows Terminal) et affiche un résumé `[OK]` / `[WARN]` / `[ERROR]`. Sortie `0` si tout va bien, `1` sinon.
 
+### Installateur `.msi`
+
+Construit sous Linux avec `./packaging/windows/build-msi.sh --version 2.1.0` (paquet `wixl`). Il installe le projet dans `%LOCALAPPDATA%\Programs\LuckyTerminal` et ajoute `lucky-terminal` au `PATH`.
+
+- Mise à jour : installer le nouveau `.msi`, puis `lucky-terminal update`.
+- Retrait : `lucky-terminal uninstall`, puis « Applications installées » de Windows.
+- Vos réglages vont dans `profile.local.ps1` (à côté de `$PROFILE`), jamais remplacé. Un profil modifié est conservé à la mise à jour ; la nouvelle version est posée en `.lucky-new`.
+
 ### Désinstallation
 - **`uninstall.ps1`** : retire ce que le projet a ajouté et restaure ton ancien profil et tes réglages Windows Terminal s'ils existaient. Un module ou Oh My Posh déjà présent avant est conservé ([détail](../docs/GUIDE.md#ce-que-fait-la-désinstallation)).
 - **`purge_profile.ps1`** : nettoyage plus poussé quand il reste des réglages ou fichiers liés au profil (option pour l'historique si tu veux repartir vraiment à plat).

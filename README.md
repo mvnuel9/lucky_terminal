@@ -68,6 +68,18 @@ Retrait : `lucky-terminal uninstall`, **puis** `sudo apt remove lucky-terminal`.
 
 ---
 
+### Installateur Windows `.msi` (à partir de la v2.1.0)
+
+Téléchargez le `.msi` de la dernière release et lancez-le (sans droits administrateur). Il ajoute la commande `lucky-terminal` et le raccourci « Configurer Lucky Terminal » ; ouvrez ensuite un nouveau terminal PowerShell 7 :
+
+```powershell
+lucky-terminal install
+```
+
+Le `.msi` n'est pas signé : Windows SmartScreen peut afficher un avertissement. Avant de le désinstaller, lancez `lucky-terminal uninstall` pour restaurer votre ancien profil.
+
+---
+
 ## 🗑️ Désinstallation
 
 ```bash
