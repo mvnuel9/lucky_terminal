@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$Yes,
     # Affiche uniquement le plan d'execution sans rien modifier.

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Lance PSScriptAnalyzer sur les scripts PowerShell du dépôt.
 

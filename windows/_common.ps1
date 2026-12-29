@@ -1,4 +1,4 @@
-# Fonctions utilitaires partagées par les scripts d'installation Windows.
+﻿# Fonctions utilitaires partagées par les scripts d'installation Windows.
 # Dot-sourcer en début de script :  . (Join-Path $PSScriptRoot "_common.ps1")
 #
 # Pendant PowerShell de scripts/_common.sh (Bash). Les constantes

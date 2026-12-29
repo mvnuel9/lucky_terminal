@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Smoke tests PowerShell pour Lucky Terminal (aucun effet de bord).
 

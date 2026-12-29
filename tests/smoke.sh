@@ -237,6 +237,17 @@ no_match() {
   ! grep -qE -- "$1" "${@:2}"
 }
 
+# shellcheck disable=SC2329  # appelée indirectement par check
+ps1_have_bom() {
+  # Windows PowerShell 5.1 lit en ANSI tout script non ASCII dépourvu de BOM.
+  local file
+  while IFS= read -r file; do
+    LC_ALL=C grep -q $'[\x80-\xff]' "${REPO_ROOT}/$file" || continue
+    [[ "$(head -c3 "${REPO_ROOT}/$file")" == $'\xef\xbb\xbf' ]] || return 1
+  done < <(git -C "$REPO_ROOT" ls-files '*.ps1' '*.psm1' '*.psd1')
+}
+check "scripts PowerShell non ASCII avec BOM" ps1_have_bom
+
 check "aliases/functions optionnels dans .zshrc" no_match '^[[:space:]]*source ~/\.(aliases|functions)' \
   "${REPO_ROOT}/linux/configs/.zshrc" "${REPO_ROOT}/macos/configs/.zshrc"
 check "Oh My Zsh sans ouverture de zsh (linux)" grep -q '^ *export RUNZSH=no' "${REPO_ROOT}/linux/install_terminal.sh"

@@ -1,4 +1,4 @@
-@{
+﻿@{
     # Configuration PSScriptAnalyzer pour Lucky Terminal
     # Doc : https://learn.microsoft.com/fr-fr/powershell/utility-modules/psscriptanalyzer/using-scriptanalyzer
     #
@@ -25,10 +25,6 @@
         # Invoke-Expression est nécessaire pour `oh-my-posh init` (pattern officiel
         # documenté sur ohmyposh.dev). Le risque est maîtrisé car la source est fixe.
         'PSAvoidUsingInvokeExpression',
-
-        # BOM UTF-8 non requis sur pwsh 7+ cross-platform. Nos fichiers sont UTF-8
-        # sans BOM (LF/CRLF géré via .gitattributes).
-        'PSUseBOMForUnicodeEncodedFile',
 
         # Paramètres déclarés mais non utilisés : les scripts Windows acceptent -Yes
         # pour maintenir la cohérence de l'API CLI (tous les scripts acceptent

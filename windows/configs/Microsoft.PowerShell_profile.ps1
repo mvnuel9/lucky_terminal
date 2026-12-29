@@ -1,4 +1,4 @@
-# Mvnuel - PowerShell profile (Windows)
+﻿# Mvnuel - PowerShell profile (Windows)
 # Copie vers $PROFILE par windows/install.ps1
 #
 # Oh My Posh : binaire + init (plus de module PowerShell).
