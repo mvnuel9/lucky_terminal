@@ -43,13 +43,24 @@ Symptômes les plus courants et leur correction express. Si rien ne marche, lanc
 
 | Cas                                                       | Commande à exécuter                                                                                                       |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Annuler l'install (Linux/macOS), garder Zsh + Oh My Zsh   | `./linux/uninstall.sh` (idem `macos/`).                                                                                   |
-| Tout virer côté Linux/macOS (Oh My Zsh + plug-ins inclus) | `./linux/purge_zsh.sh --yes` (idem `macos/`).                                                                             |
-| Annuler l'install Windows, garder les modules tiers       | `powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\uninstall.ps1`.                                            |
-| Tout virer côté Windows (profil + thème + historique)     | `powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 -Yes -WithHistory`.                      |
+| Annuler l'install (Linux/macOS) et retrouver ses réglages | `./linux/uninstall.sh` (idem `macos/`).                                                                                   |
+| Supprimer aussi Oh My Zsh, `~/.zshrc` **et ses sauvegardes** | `./linux/purge_zsh.sh` (idem `macos/`) — destructif, voir ci-dessous.                                                  |
+| Annuler l'install Windows et retrouver ses réglages       | `powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\uninstall.ps1`.                                            |
+| Tout virer côté Windows (profil + thème + historique)     | `powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 -Yes -WithHistory` (supprime aussi les sauvegardes). |
 | Restaurer un fichier écrasé                               | Les anciennes versions sont sauvegardées avec le suffixe `.bak.mvnuel-<YYYYMMDD-HHMMSS>` à côté du fichier original.      |
 
-> **Astuce** : avant de relancer une install, prévisualise ce qu'elle va faire avec `--dry-run --yes` (scripts Bash supportés : `linux/uninstall.sh`, `linux/purge_zsh.sh`, et leurs équivalents macOS).
+> **Astuce** : prévisualise la désinstallation avec `--dry-run --yes` (Linux/macOS) ou `-DryRun` (Windows).
+
+#### Ce que fait la désinstallation
+
+- **Fichiers remplacés** (`~/.zshrc`, `~/.vimrc`, dircolors, Konsole, Alacritty, Kitty, WezTerm) : la sauvegarde `.bak.mvnuel-*` la plus récente qui vient de vous est restaurée ; sans sauvegarde, le fichier de Lucky Terminal est supprimé. Un fichier qui n'est pas le nôtre est laissé tel quel. Si vous l'avez modifié depuis l'installation, une copie `<fichier>.before-uninstall-<ts>` est gardée.
+- **Ajouts en fin de fichier** (`~/.bashrc`, `config.fish`, `terminalrc` xfce4) : seules les lignes ajoutées sont retirées.
+- **Profils GNOME Terminal / Terminal.app** : seul « Mvnuel » est retiré et le profil par défaut précédent est rétabli.
+- **Journal d'installation** (`~/.config/mvnuel/install-state`) : il note ce que Lucky Terminal a réellement ajouté (Oh My Zsh, plug-ins, `oh-my-posh`, powerline-status, `~/.aliases`, `~/.functions`, shell précédent ; sous Windows : Oh My Posh, modules). Seul ce qui y figure est retiré avec `--yes`.
+- **Sans trace dans le journal** (outil déjà présent, ou installation antérieure à ce journal) : l'élément est conservé avec `--yes`. En mode interactif, une confirmation explicite est demandée pour Oh My Zsh, powerline-status et le shell (sous Windows : modules et Oh My Posh). `oh-my-posh` sous Linux/macOS n'est jamais retiré sans trace : `rm ~/.local/bin/oh-my-posh`.
+- **Toujours conservés** : les sauvegardes `.bak.mvnuel-*`, les paquets système et Homebrew, un thème retouché à la main, les polices présentes avant l'installation, les lignes `PATH` ajoutées par `pipx ensurepath`, les polices Windows.
+
+> ⚠️ `purge_zsh.sh` supprime `~/.zshrc` et les `~/.zshrc.bak.mvnuel-*`. Lancé après `uninstall.sh`, il efface donc le `~/.zshrc` qui vient d'être restauré.
 
 ### Codes de sortie
 
@@ -240,6 +251,35 @@ publiée sur GitHub, un message propose de lancer `lucky-terminal update`.
 - La vérification interroge l'API GitHub Releases (timeout 2–3 s) et n'envoie
   aucune donnée ; en cas d'absence de réseau, elle reste silencieuse.
 
+### Installation par paquet (`.deb`)
+
+| Étape        | Commande                                                              |
+| ------------ | --------------------------------------------------------------------- |
+| Installer    | `sudo apt install ./lucky-terminal_<version>_all.deb`                 |
+| Configurer   | `lucky-terminal install` (sans `sudo`)                                |
+| Mettre à jour | installer le nouveau `.deb`, puis `lucky-terminal update`            |
+| Retirer      | `lucky-terminal uninstall`, puis `sudo apt remove lucky-terminal`     |
+
+Les fichiers vont dans `/usr/share/lucky-terminal`. `bundle` n'est disponible que depuis le dépôt, et les rapports de `doctor` sont écrits dans `~/.local/state/lucky-terminal/logs/`.
+
+### Tes réglages : `~/.zshrc.local`
+
+Mets tes ajouts (PATH, nvm, bun, variables comme `MVNUEL_FILTER_FAILED_CMDS=1`) dans `~/.zshrc.local` (Linux et macOS). Lucky Terminal le charge, mais ne le remplace ni ne le supprime jamais.
+
+Lors d'une réinstallation ou d'une mise à jour :
+
+- un `~/.zshrc` de Lucky Terminal **non modifié** est sauvegardé puis remplacé ;
+- un `~/.zshrc` **modifié** est conservé (avec `--yes` ou sans terminal interactif ; sinon une confirmation est demandée) et la nouvelle version est posée dans `~/.zshrc.lucky-new` ;
+- le thème actif est conservé.
+
+Un `~/.zshrc` conservé ne charge `~/.zshrc.local` que s'il contient la ligne `[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local`.
+
+> Certains installeurs (nvm, bun…) écrivent directement dans `~/.zshrc` : déplace ces lignes dans `~/.zshrc.local`.
+
+### Installation par `.msi` (Windows)
+
+Même principe que le `.deb` : installer le `.msi`, puis `lucky-terminal install`. Pour mettre à jour, installer le nouveau `.msi` puis `lucky-terminal update`. Les réglages personnels vont dans `profile.local.ps1`, à côté de `$PROFILE` ; un profil modifié et le thème actif sont conservés.
+
 ### Plateformes
 
 - **Linux / macOS** : gérés par `./lucky-terminal` (Bash).
@@ -270,12 +310,15 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | `~/.vimrc`                                                                  | sauvegarde + copie      | `install_powerline.sh`  | `linux/configs/.vimrc` (charge `powerline-status`).           |
 | `~/.fonts/`                                                                 | `mkdir -p`              | `install_powerline.sh`  | dossier de polices utilisateur.                               |
 | `~/.fonts/RobotoMono/`                                                      | copie récursive         | `install_powerline.sh`  | `linux/fonts/RobotoMono` (Roboto Mono for Powerline TTF).     |
-| `~/.oh-my-zsh/`                                                             | clone + install         | `install_terminal.sh`   | script officiel Oh My Zsh (URL surchargeable, voir Sécurité). |
+| `~/.oh-my-zsh/`                                                             | clone + install         | `install_terminal.sh`   | script officiel Oh My Zsh (URL surchargeable, voir Sécurité) ; un `~/.zshrc` existant n'est pas touché (`KEEP_ZSHRC`). |
 | `~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting/`                      | `git clone --depth=1`   | `install_profile.sh`    | <https://github.com/zsh-users/zsh-syntax-highlighting>        |
 | `~/.oh-my-zsh/custom/plugins/zsh-autosuggestions/`                          | `git clone --depth=1`   | `install_profile.sh`    | <https://github.com/zsh-users/zsh-autosuggestions>            |
 | `~/.local/bin/oh-my-posh`                                                   | copie binaire           | `install_terminal.sh`   | release GitHub épinglée (`OHMYPOSH_VERSION`, SHA256).         |
 | `~/.config/mvnuel/mvnuel.omp.json`                                          | copie                   | `install_profile.sh`    | `themes/<actif>/<actif>.omp.json` (thème Oh My Posh).         |
 | `~/.config/mvnuel/theme`                                                    | écriture                | `install_profile.sh`    | marqueur du thème actif (ex. `automnale`).                    |
+| `~/.config/mvnuel/install-state`, `version`                                 | écriture                | scripts d'installation  | journal des ajouts (relu par `uninstall.sh`) et version.      |
+| `~/.aliases`, `~/.functions`                                                | `touch` (placeholders)  | `install_terminal.sh`   | fichiers vides destinés à tes ajouts perso.                   |
+| `~/.bashrc`, `~/.config/fish/config.fish`                                   | append (opt-in `MVNUEL_ENABLE_BASH/FISH`) | `install_profile.sh` | initialisation oh-my-posh.                |
 | `~/.zshrc`                                                                  | sauvegarde + copie      | `install_profile.sh`    | `linux/configs/.zshrc` (initialise oh-my-posh).               |
 | `~/.dircolors`                                                              | sauvegarde + copie      | `install_profile.sh`    | `linux/configs/dircolors`.                                    |
 | Profil GNOME Terminal `fb358fc9-…-1d25c649e633`                             | `dconf load` + `write`  | `install_profile.sh`    | `linux/configs/terminal_profile.dconf` (devient profil défaut).|
@@ -284,7 +327,7 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | `~/.config/alacritty/alacritty.toml`                                        | copie (avec backup, si Alacritty installé) | `install_profile.sh` | `linux/configs/alacritty-mvnuel.toml`. |
 | `~/.config/kitty/kitty.conf`                                                | copie (avec backup, si Kitty installé) | `install_profile.sh` | `linux/configs/kitty-mvnuel.conf`. |
 | `~/.config/wezterm/wezterm.lua`                                             | copie (avec backup, si WezTerm installé) | `install_profile.sh` | `linux/configs/wezterm-mvnuel.lua`. |
-| Shell de connexion utilisateur                                              | `chsh -s $(which zsh)`  | `install_profile.sh`    | bascule de Bash → Zsh (effet à la prochaine session).         |
+| Shell de connexion utilisateur                                              | `chsh -s $(which zsh)`  | `install_profile.sh`    | bascule vers Zsh, seulement s’il ne l’est pas déjà.            |
 
 ### macOS (`macos/install.sh`)
 
@@ -299,6 +342,7 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | `~/.local/bin/oh-my-posh`                                                   | copie binaire           | `install_terminal.sh`   | release GitHub épinglée (`OHMYPOSH_VERSION`, SHA256).         |
 | `~/.config/mvnuel/mvnuel.omp.json`                                          | copie                   | `install_profile.sh`    | `themes/<actif>/<actif>.omp.json` (thème Oh My Posh).         |
 | `~/.config/mvnuel/theme`                                                    | écriture                | `install_profile.sh`    | marqueur du thème actif.                                      |
+| `~/.config/mvnuel/install-state`, `version`                                 | écriture                | scripts d'installation  | journal des ajouts (relu par `uninstall.sh`) et version.      |
 | `~/.zshrc`                                                                  | sauvegarde + copie      | `install_profile.sh`    | `macos/configs/.zshrc` (initialise oh-my-posh).               |
 | `~/.dircolors`, `~/.dircolors.terminal`                                     | sauvegarde + copie      | `install_profile.sh`    | `macos/configs/dircolors{,.terminal}`.                        |
 | `~/Library/Preferences/com.apple.Terminal.plist`                            | merge via `plistlib`    | `install_profile.sh`    | profil « Mvnuel » défini comme défaut + au démarrage.         |
@@ -310,6 +354,7 @@ Liste exhaustive de ce que **chaque script** dépose, écrase ou modifie dans to
 | Cible                                                                                            | Action                | Posée par              | Source / contenu                                          |
 | ------------------------------------------------------------------------------------------------ | --------------------- | ---------------------- | --------------------------------------------------------- |
 | `$env:LOCALAPPDATA\Microsoft\Windows\Fonts\RobotoMono*.ttf` (et `.otf`)                          | copie + registre user | `install_fonts.ps1`    | `windows\fonts\RobotoMono` (ou `-NerdFontDirectory`).     |
+| `$HOME\.config\mvnuel\install-state`, `theme`                                                    | écriture              | scripts d'installation | journal des ajouts (relu par `uninstall.ps1`) et thème actif. |
 | `$HOME\.config\mvnuel\mvnuel.omp.json`                                                           | copie (écrase)        | `install_profile.ps1`  | `themes\<actif>\<actif>.omp.json` (source unique, `$env:LUCKY_THEME`). |
 | `$PROFILE.CurrentUserCurrentHost` (`Microsoft.PowerShell_profile.ps1`, dans `Documents\PowerShell\` ou `Documents\WindowsPowerShell\` selon l'hôte) | copie (écrase, **avec backup**) | `install_profile.ps1`  | `windows\configs\Microsoft.PowerShell_profile.ps1`.       |
 | `<dossier $PROFILE>\aliases.ps1`, `functions.ps1`                                                | `New-Item` si absent  | `install_profile.ps1`  | placeholders vides pour tes ajouts perso.                 |
@@ -492,24 +537,21 @@ Copy-Item "$profile.bak.mvnuel.20260101-103045" $profile -Force
 
 ### 5. Désinstallation puis réinstallation propre
 
-Le combo recommandé pour repartir vraiment de zéro côté Linux/macOS :
-
 ```bash
-./linux/uninstall.sh --yes              # retire ce que le projet a installé
-./linux/purge_zsh.sh --yes              # vire les résidus zsh / Oh My Zsh
-./linux/purge_zsh.sh --yes --with-history  # idem + ~/.zsh_history (optionnel)
-./linux/install.sh --yes                # réinstalle proprement
+./linux/uninstall.sh --yes              # retire les ajouts, restaure tes fichiers
+./linux/install.sh --yes                # réinstalle
 ```
 
-Côté Windows, l'équivalent :
+Pour repartir de zéro côté zsh, intercale `./linux/purge_zsh.sh` (ajoute `--with-history` pour `~/.zsh_history`). **Il supprime aussi ton `~/.zshrc` et ses sauvegardes** : copie-les ailleurs avant.
+
+Côté Windows :
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\uninstall.ps1 -Yes
-powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 -Yes -WithHistory
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1 -Yes
 ```
 
-> Sur Linux, ajouter `--apt` à `uninstall.sh` enlève aussi `fonts-powerline` (paquet système). Les scripts laissent volontairement `python3-pip`, `pipx` et `git` en place : trop largement utilisés pour les retirer automatiquement.
+> Sur Linux, ajouter `--apt` à `uninstall.sh` enlève aussi `fonts-powerline` (paquet système). Les autres paquets (`python3-pip`, `pipx`, `git`…) restent en place.
 
 ### 6. Mise à jour minimale (juste les configs)
 

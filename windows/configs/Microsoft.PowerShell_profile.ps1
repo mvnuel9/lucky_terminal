@@ -1,4 +1,4 @@
-# Mvnuel - PowerShell profile (Windows)
+﻿# Mvnuel - PowerShell profile (Windows)
 # Copie vers $PROFILE par windows/install.ps1
 #
 # Oh My Posh : binaire + init (plus de module PowerShell).
@@ -67,6 +67,11 @@ if ($__mvnuelProfileDir) {
     if (Test-Path -LiteralPath $__functions) {
         . $__functions
     }
+    # Vos reglages personnels : Lucky Terminal ne remplace ni ne supprime ce fichier.
+    $__local = Join-Path -Path $__mvnuelProfileDir -ChildPath "profile.local.ps1"
+    if (Test-Path -LiteralPath $__local) {
+        . $__local
+    }
 }
 
 # --- Lucky Terminal : notification de mise à jour (1x/jour, désactivable) ---
@@ -97,7 +102,7 @@ if ($env:LUCKY_UPDATE_CHECK -ne "0") {
             if ($__luckyInstalled -and $__luckyLatest -and ($__luckyInstalled -ne $__luckyLatest)) {
                 Write-Host ""
                 Write-Host "[Lucky Terminal] Mise à jour disponible : $__luckyInstalled -> $__luckyLatest" -ForegroundColor Cyan
-                Write-Host "                 Lancez : lucky-terminal.ps1 update" -ForegroundColor Cyan
+                Write-Host "                 Lancez : lucky-terminal update" -ForegroundColor Cyan
             }
         }
     }

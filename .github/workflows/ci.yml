@@ -87,3 +87,8 @@ jobs:
       - name: Run tests/smoke.ps1
         shell: bash
         run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./tests/smoke.ps1
+
+      # Windows PowerShell 5.1 (livré avec Windows) doit aussi lire les scripts.
+      - name: Run tests/smoke.ps1 (Windows PowerShell 5.1)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\smoke.ps1

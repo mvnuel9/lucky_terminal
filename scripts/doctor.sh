@@ -36,8 +36,11 @@ done
 
 # En mode --report, duplique la sortie dans logs/doctor-<timestamp>.log.
 if [[ "$REPORT" -eq 1 ]]; then
-  mkdir -p "${REPO_ROOT}/logs"
-  report_file="${REPO_ROOT}/logs/doctor-$(date +%Y%m%d-%H%M%S).log"
+  # Installé par paquet, le dossier du projet est en lecture seule.
+  log_dir="${REPO_ROOT}/logs"
+  [[ -w "$REPO_ROOT" ]] || log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/lucky-terminal/logs"
+  mkdir -p "$log_dir"
+  report_file="${log_dir}/doctor-$(date +%Y%m%d-%H%M%S).log"
   exec > >(tee -a "$report_file") 2>&1
   log_info "Rapport enregistré dans : $report_file"
 fi

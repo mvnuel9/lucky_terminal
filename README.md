@@ -53,17 +53,46 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1
 
 ---
 
+### Paquet Debian / Ubuntu (à partir de la v2.1.0)
+
+Téléchargez le `.deb` de la [dernière release](https://github.com/mvnuel9/lucky_terminal/releases/latest), puis :
+
+```bash
+sudo apt install ./lucky-terminal_<version>_all.deb
+lucky-terminal install      # sans sudo : configure votre compte
+```
+
+Mise à jour : installez le nouveau `.deb`, puis `lucky-terminal update`.
+Vos réglages personnels vont dans `~/.zshrc.local`, jamais remplacé.
+Retrait : `lucky-terminal uninstall`, **puis** `sudo apt remove lucky-terminal`.
+
+---
+
+### Installateur Windows `.msi` (à partir de la v2.1.0)
+
+Téléchargez le `.msi` de la dernière release et lancez-le (sans droits administrateur). Il ajoute la commande `lucky-terminal` et le raccourci « Configurer Lucky Terminal » ; ouvrez ensuite un nouveau terminal PowerShell 7 :
+
+```powershell
+lucky-terminal install
+```
+
+Le `.msi` n'est pas signé : Windows SmartScreen peut afficher un avertissement. Avant de le désinstaller, lancez `lucky-terminal uninstall` pour restaurer votre ancien profil.
+
+---
+
 ## 🗑️ Désinstallation
 
 ```bash
-./linux/uninstall.sh      # ou macos/uninstall.sh
-./linux/purge_zsh.sh      # nettoyage complet (zsh + Oh My Zsh)
+./linux/uninstall.sh      # ou macos/uninstall.sh : retire les ajouts, restaure tes fichiers
+./linux/purge_zsh.sh      # destructif : zsh, Oh My Zsh, ~/.zshrc ET ses sauvegardes
 ```
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\uninstall.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\purge_profile.ps1 -Yes -WithHistory
 ```
+
+La désinstallation ne retire avec `--yes` que ce que Lucky Terminal a ajouté ; détail dans [docs/GUIDE.md](docs/GUIDE.md).
 
 ---
 

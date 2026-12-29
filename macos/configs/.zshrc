@@ -47,6 +47,10 @@ alias cls="clear"
 [[ -f ~/.aliases ]] && source ~/.aliases
 [[ -f ~/.functions ]] && source ~/.functions
 
+# Vos réglages personnels (PATH, nvm, variables…) : ce fichier est à vous,
+# Lucky Terminal ne le remplace ni ne le supprime jamais.
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+
 # --- Lucky Terminal : notification de mise à jour (1x/jour, désactivable) ---
 _lucky_update_check() {
   [[ "${LUCKY_UPDATE_CHECK:-1}" == "0" ]] && return 0

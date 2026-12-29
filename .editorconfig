@@ -16,6 +16,9 @@ indent_style = space
 indent_size = 2
 
 [*.ps1]
+# BOM obligatoire : sans lui, Windows PowerShell 5.1 lit le fichier en ANSI et
+# les accents ou tirets longs provoquent des erreurs de syntaxe.
+charset = utf-8-bom
 # PowerShell : CRLF (conventionnel Windows, cf. .gitattributes) et 4 espaces.
 end_of_line = crlf
 indent_size = 4

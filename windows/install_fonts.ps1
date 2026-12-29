@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$Yes,
     # Enregistre les .ttf/.otf d'un dossier (ex. Nerd Fonts extrait ailleurs) dans les polices utilisateur Windows.

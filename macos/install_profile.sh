@@ -56,6 +56,7 @@ clone_omz_plugin() {
   else
     log_info "    clone ${name} @ ${ref}"
     lucky_run git clone --depth=1 --branch "$ref" "$url" "${ZSH_CUSTOM}/${name}"
+    lucky_state_set "plugin_${name}"
   fi
 }
 clone_omz_plugin "https://github.com/zsh-users/zsh-syntax-highlighting.git" "$ZSH_SYNTAX_HIGHLIGHTING_REF"
@@ -64,12 +65,12 @@ clone_omz_plugin "https://github.com/zsh-users/zsh-autosuggestions.git" "$ZSH_AU
 lucky_ensure_ohmyposh
 
 log_info "[2/3] Copie des configs macOS (.zshrc, dircolors, thème Oh My Posh)..."
-lucky_backup_copy "${CONFIGS}/.zshrc" "${HOME}/.zshrc"
+lucky_install_zshrc "${CONFIGS}/.zshrc"
 lucky_backup_copy "${CONFIGS}/dircolors" "${HOME}/.dircolors"
 lucky_backup_copy "${CONFIGS}/dircolors.terminal" "${HOME}/.dircolors.terminal"
 
-# Thème Oh My Posh : LUCKY_THEME (ex. ocean, foret) ou le défaut (automnale).
-LUCKY_THEME="${LUCKY_THEME:-automnale}"
+# Thème Oh My Posh : LUCKY_THEME, sinon le thème actif, sinon automnale.
+LUCKY_THEME="${LUCKY_THEME:-$(lucky_active_theme)}"
 theme_src="${SCRIPT_DIR}/../themes/${LUCKY_THEME}/${LUCKY_THEME}.omp.json"
 if [[ ! -f "$theme_src" ]]; then
   log_warn "LUCKY_THEME=$LUCKY_THEME introuvable : $theme_src (repli sur automnale)."
@@ -79,7 +80,8 @@ fi
 log_info "    Thème : $LUCKY_THEME"
 theme_dest_dir="$HOME/.config/mvnuel"
 lucky_run mkdir -p "$theme_dest_dir"
-lucky_run cp "$theme_src" "$theme_dest_dir/mvnuel.omp.json"
+# Sauvegarde un thème retouché à la main avant de le remplacer.
+lucky_backup_copy "$theme_src" "$theme_dest_dir/mvnuel.omp.json"
 if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
   log_info "[dry-run] marqueur de thème : $LUCKY_THEME -> $theme_dest_dir/theme"
 else
@@ -97,7 +99,8 @@ elif ! command -v python3 >/dev/null 2>&1; then
 elif [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
   log_info "[dry-run] python3 plistlib update de Library/Preferences/com.apple.Terminal.plist"
 else
-  python3 - "${TERMINAL_APP_PROFILE}" "${TERMINAL_PROFILE_NAME}" <<'PY'
+  previous_file="$(mktemp -t lucky-terminal-prefs-XXXXXX)"
+  python3 - "${TERMINAL_APP_PROFILE}" "${TERMINAL_PROFILE_NAME}" "$previous_file" <<'PY'
 import plistlib
 import sys
 from pathlib import Path
@@ -129,6 +132,14 @@ ws = prefs.get("Window Settings")
 if not isinstance(ws, dict):
     ws = {}
 prefs["Window Settings"] = ws
+# Réglages d'avant installation, pour la désinstallation.
+with open(sys.argv[3], "w", encoding="utf-8") as f:
+    if name not in ws:
+        f.write("terminal_profile=created\n")
+    for key, state in (("Default Window Settings", "terminal_default"),
+                       ("Startup Window Settings", "terminal_startup")):
+        if prefs.get(key) != name:
+            f.write("%s=%s\n" % (state, prefs.get(key) or "unset"))
 ws[name] = profile
 prefs["Default Window Settings"] = name
 prefs["Startup Window Settings"] = name
@@ -139,6 +150,10 @@ with open(prefs_path, "wb") as f:
 
 print(f"    Profil « {name} » enregistré dans les préférences Terminal.app (défaut + démarrage).")
 PY
+  while IFS='=' read -r key value; do
+    lucky_state_set "$key" "$value"
+  done <"$previous_file"
+  rm -f "$previous_file"
   log_info "Fermez puis rouvrez Terminal.app (ou nouvelle fenêtre) pour appliquer."
 fi
 

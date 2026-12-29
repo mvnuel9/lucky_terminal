@@ -91,6 +91,16 @@ if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
 fi
 log_info "Génération des bundles + SHA256SUMS (scripts/bundle.sh)..."
 bash "${SCRIPT_DIR}/bundle.sh" "${BUNDLE_ARGS[@]}"
+log_info "Construction du paquet .deb (packaging/linux/build-deb.sh)..."
+bash "${SCRIPT_DIR}/../packaging/linux/build-deb.sh" "${BUNDLE_ARGS[@]}"
+
+# wixl n'accepte que des versions X.Y.Z (pas de préversion).
+if command -v wixl >/dev/null 2>&1 && command -v msibuild >/dev/null 2>&1 && [[ "${VERSION#v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  log_info "Construction de l'installateur .msi (packaging/windows/build-msi.sh)..."
+  bash "${SCRIPT_DIR}/../packaging/windows/build-msi.sh" "${BUNDLE_ARGS[@]}"
+else
+  log_warn "wixl absent ou version non X.Y.Z : pas de .msi."
+fi
 
 # --- Collecte des assets --------------------------------------------------
 collect_assets() {
@@ -104,6 +114,16 @@ collect_assets() {
     ASSETS+=("$a")
   done
   shopt -u nullglob
+  local deb="bundle/lucky-terminal_${VERSION#v}_all.deb"
+  if [[ -f "$deb" ]]; then
+    ASSETS+=("$deb")
+    printf '%s  %s\n' "$(lucky_sha256 "$deb")" "${deb#bundle/}" >>"bundle/SHA256SUMS"
+  fi
+  local msi="bundle/lucky-terminal_${VERSION#v}.msi"
+  if [[ -f "$msi" ]]; then
+    ASSETS+=("$msi")
+    printf '%s  %s\n' "$(lucky_sha256 "$msi")" "${msi#bundle/}" >>"bundle/SHA256SUMS"
+  fi
   [[ -f "bundle/SHA256SUMS" ]] && ASSETS+=("bundle/SHA256SUMS")
   [[ ${#ASSETS[@]} -gt 0 ]] || die "Aucun asset trouvé dans bundle/ — lancez scripts/bundle.sh d'abord." "$LUCKY_EXIT_MISSING_FILE"
 }

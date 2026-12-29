@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$Yes,
     # Tente Install-Module PSReadLine meme si une version recente est deja la.
@@ -92,6 +92,9 @@ function Install-OhMyPoshExecutable {
     }
     & winget.exe @wingetArgs
     Refresh-UserPath
+    if (Get-Command oh-my-posh -ErrorAction SilentlyContinue) {
+        Add-LuckyState -Key "omp_winget"
+    }
 
     if (-not (Get-Command oh-my-posh -ErrorAction SilentlyContinue)) {
         Write-Warning "oh-my-posh n'est pas encore dans le PATH. Fermez et rouvrez le terminal, ou verifiez l'installation winget."
@@ -131,12 +134,16 @@ foreach ($moduleName in $requiredModules) {
     Write-Host "    - $moduleName"
     Invoke-LuckyAction -Message "Install-Module $moduleName (CurrentUser)" -Action {
         try {
+            $hadModule = [bool](Get-Module -ListAvailable -Name $moduleName)
             $warnBuf = @()
             Install-Module -Name $moduleName -Scope CurrentUser -Force -AllowClobber -ErrorAction Stop `
                 -WarningVariable +warnBuf -WarningAction SilentlyContinue
             foreach ($w in $warnBuf) {
                 $msg = if ($w -is [System.Management.Automation.WarningRecord]) { $w.Message } else { "$w" }
                 Write-Warning $msg
+            }
+            if (-not $hadModule) {
+                Add-LuckyState -Key "module_$moduleName"
             }
         } catch {
             Write-Warning "Echec installation module '$moduleName': $($_.Exception.Message)"

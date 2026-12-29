@@ -57,6 +57,7 @@ clone_omz_plugin() {
   else
     log_info "    clone ${name} @ ${ref}"
     lucky_run git clone --depth=1 --branch "$ref" "$url" "${ZSH_CUSTOM}/${name}"
+    lucky_state_set "plugin_${name}"
   fi
 }
 clone_omz_plugin "https://github.com/zsh-users/zsh-syntax-highlighting.git" "$ZSH_SYNTAX_HIGHLIGHTING_REF"
@@ -65,11 +66,11 @@ clone_omz_plugin "https://github.com/zsh-users/zsh-autosuggestions.git" "$ZSH_AU
 lucky_ensure_ohmyposh
 
 log_info "[2/3] Copie des configs (.zshrc, dircolors, thème Oh My Posh)..."
-lucky_backup_copy "${CONFIGS}/.zshrc" "${HOME}/.zshrc"
+lucky_install_zshrc "${CONFIGS}/.zshrc"
 lucky_backup_copy "${CONFIGS}/dircolors" "${HOME}/.dircolors"
 
-# Thème Oh My Posh : LUCKY_THEME (ex. ocean, foret) ou le défaut (automnale).
-LUCKY_THEME="${LUCKY_THEME:-automnale}"
+# Thème Oh My Posh : LUCKY_THEME, sinon le thème actif, sinon automnale.
+LUCKY_THEME="${LUCKY_THEME:-$(lucky_active_theme)}"
 theme_src="${SCRIPT_DIR}/../themes/${LUCKY_THEME}/${LUCKY_THEME}.omp.json"
 if [[ ! -f "$theme_src" ]]; then
   log_warn "LUCKY_THEME=$LUCKY_THEME introuvable : $theme_src (repli sur automnale)."
@@ -79,7 +80,8 @@ fi
 log_info "    Thème : $LUCKY_THEME"
 theme_dest_dir="$HOME/.config/mvnuel"
 lucky_run mkdir -p "$theme_dest_dir"
-lucky_run cp "$theme_src" "$theme_dest_dir/mvnuel.omp.json"
+# Sauvegarde un thème retouché à la main avant de le remplacer.
+lucky_backup_copy "$theme_src" "$theme_dest_dir/mvnuel.omp.json"
 if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
   log_info "[dry-run] marqueur de thème : $LUCKY_THEME -> $theme_dest_dir/theme"
 else
@@ -94,6 +96,10 @@ if command -v dconf >/dev/null 2>&1; then
   if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
     log_info "[dry-run] dconf load/write sur /org/gnome/terminal/legacy/profiles:/"
   else
+    previous_default="$(dconf read /org/gnome/terminal/legacy/profiles:/default || true)"
+    if [[ "$previous_default" != *fb358fc9-49ea-4252-ad34-1d25c649e633* ]]; then
+      lucky_state_set gnome_default "${previous_default:-unset}"
+    fi
     dconf load /org/gnome/terminal/legacy/profiles:/:fb358fc9-49ea-4252-ad34-1d25c649e633/ <"${CONFIGS}/terminal_profile.dconf"
 
     add_list_id=fb358fc9-49ea-4252-ad34-1d25c649e633
@@ -215,7 +221,17 @@ if [[ "${MVNUEL_ENABLE_FISH:-0}" == "1" ]]; then
 fi
 
 log_info "[+] Bascule du shell par défaut vers zsh..."
-lucky_run chsh -s "$(command -v zsh)"
+previous_shell="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7 || true)"
+previous_shell="${previous_shell:-${SHELL:-}}"
+if [[ "$previous_shell" == */zsh ]]; then
+  # chsh demande le mot de passe : inutile à chaque mise à jour.
+  log_info "    zsh est déjà le shell par défaut."
+else
+  if [[ -n "$previous_shell" ]]; then
+    lucky_state_set shell_before "$previous_shell"
+  fi
+  lucky_run chsh -s "$(command -v zsh)"
+fi
 
 echo ""
 log_ok "Étape Profil terminée."

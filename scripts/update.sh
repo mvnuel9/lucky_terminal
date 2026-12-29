@@ -51,7 +51,9 @@ require_cmd curl
 
 # --- Version installée ----------------------------------------------------
 installed_version() {
-  if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse >/dev/null 2>&1; then
+  if [[ -f "$REPO_ROOT/packaged" ]]; then
+    lucky_resolve_version "$REPO_ROOT"
+  elif command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse >/dev/null 2>&1; then
     local v
     v="$(git -C "$REPO_ROOT" describe --tags --abbrev=0 2>/dev/null || true)"
     echo "${v#v}"
@@ -89,6 +91,29 @@ if [[ "$CHECK_ONLY" -eq 1 ]]; then
   fi
   log_info "Mise à jour disponible : $INSTALLED -> $LATEST."
   exit "$LUCKY_EXIT_GENERIC"
+fi
+
+# --- Installation par paquet ----------------------------------------------
+# Le gestionnaire de paquets met à jour les fichiers ; on ne fait ici que
+# réappliquer la configuration de l'utilisateur.
+if [[ -f "$REPO_ROOT/packaged" ]]; then
+  applied="$(tr -d '[:space:]' <"$HOME/.config/mvnuel/version" 2>/dev/null || true)"
+  if [[ -n "$applied" && "$applied" != "$INSTALLED" ]]; then
+    log_info "Paquet mis à jour ($applied -> $INSTALLED) : réapplication de la configuration..."
+    PROFILE_ARGS=("--yes")
+    [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]] && PROFILE_ARGS+=("--dry-run")
+    bash "${REPO_ROOT}/${OS_NAME}/install_profile.sh" "${PROFILE_ARGS[@]}"
+    lucky_write_version_marker "$INSTALLED"
+  fi
+  if [[ "$(printf '%s\n%s\n' "$INSTALLED" "$LATEST" | sort -V | tail -1)" == "$INSTALLED" ]]; then
+    log_ok "Le paquet est à jour ($INSTALLED)."
+  else
+    log_info "Nouvelle version du paquet : $LATEST"
+    log_info "Téléchargez le .deb, installez-le avec « sudo apt install ./<fichier>.deb »,"
+    log_info "puis relancez « lucky-terminal update » :"
+    log_info "  https://github.com/mvnuel9/lucky_terminal/releases/latest"
+  fi
+  exit "$LUCKY_EXIT_OK"
 fi
 
 if [[ "$INSTALLED" == "$LATEST" ]]; then

@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     # Affiche l'aide et quitte.
     [switch]$Help

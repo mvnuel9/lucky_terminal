@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$Yes,
     # Affiche uniquement le plan d'execution sans rien modifier.
@@ -53,6 +53,11 @@ $themeTarget = Join-Path -Path $themeTargetDir -ChildPath "mvnuel.omp.json"
 # Source unique : themes/ (même format que Linux/macOS/Windows).
 $repoRoot = Split-Path -Parent $scriptDir
 $themeName = $env:LUCKY_THEME
+# Sans LUCKY_THEME, on garde le thème actif.
+$themeMarker = Join-Path -Path $themeTargetDir -ChildPath "theme"
+if ([string]::IsNullOrWhiteSpace($themeName) -and (Test-Path -LiteralPath $themeMarker)) {
+    $themeName = (Get-Content -LiteralPath $themeMarker -Raw).Trim()
+}
 if ([string]::IsNullOrWhiteSpace($themeName)) {
     $themeName = "automnale"
 }
@@ -76,27 +81,79 @@ if (-not (Test-Path -LiteralPath $profileSource)) {
 Write-Host "==> Copie du theme Oh My Posh..."
 Invoke-LuckyAction -Message "Copie du theme $themeName vers $themeTarget" -Action {
     Ensure-Dir -Path $themeTargetDir
+    # Sauvegarde un thème retouché à la main avant de le remplacer.
+    if ((Test-Path -LiteralPath $themeTarget) -and
+        ((Get-LuckyTextHash -Path $themeTarget) -ne (Get-LuckyTextHash -Path $themeSource))) {
+        Copy-Item -LiteralPath $themeTarget -Destination "$themeTarget.bak.mvnuel.$(Get-Date -Format 'yyyyMMdd-HHmmss')" -Force
+    }
     Copy-Item -LiteralPath $themeSource -Destination $themeTarget -Force
     Set-Content -LiteralPath (Join-Path -Path $themeTargetDir -ChildPath "theme") -Value $themeName -NoNewline
 }
 
 Write-Host "==> Sauvegarde et installation du profil PowerShell..."
-Invoke-LuckyAction -Message "Sauvegarde + installation du profil vers $profileTarget" -Action {
-    Ensure-Dir -Path $profileTargetDir
-    if (Test-Path -LiteralPath $profileTarget) {
-        $backup = "$profileTarget.bak.mvnuel.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-        Copy-Item -LiteralPath $profileTarget -Destination $backup -Force
-        Write-Host "    Profil sauvegarde vers: $backup"
+
+# Un profil Lucky Terminal auquel vous avez ajouté des réglages n'est pas
+# remplacé sans accord : la nouvelle version est posée à côté (.lucky-new).
+$keepProfile = $false
+if ((Test-Path -LiteralPath $profileTarget) -and
+    ((Get-LuckyTextHash -Path $profileTarget) -ne (Get-LuckyTextHash -Path $profileSource))) {
+    $localProfile = Join-Path -Path $profileTargetDir -ChildPath "profile.local.ps1"
+    if (Select-String -LiteralPath $profileTarget -Pattern '^# Mvnuel - PowerShell profile' -Quiet) {
+        $current = Get-LuckyTextHash -Path $profileTarget
+        $shipped = @(Get-Content -LiteralPath (Join-Path -Path $scriptDir -ChildPath "profile-shipped.sha256"))
+        if (($current -ne (Get-LuckyState -Key "profile_sha")) -and ($shipped -notcontains $current)) {
+            Write-Warning "Vous avez modifie votre profil. Placez vos ajouts dans $localProfile (jamais remplace)."
+            $keepProfile = $Yes -or $DryRun -or (-not (Confirm-Step -Message "Remplacer le profil (une sauvegarde sera gardee) ?"))
+        }
+    } else {
+        Write-Warning "Votre profil va etre remplace (sauvegarde gardee). Reprenez vos ajouts dans $localProfile."
     }
-    Copy-Item -LiteralPath $profileSource -Destination $profileTarget -Force
+}
+
+if ($keepProfile) {
+    Write-Warning "Profil conserve. Nouvelle version : $profileTarget.lucky-new"
+    Invoke-LuckyAction -Message "Copie de la nouvelle version vers $profileTarget.lucky-new" -Action {
+        Copy-Item -LiteralPath $profileSource -Destination "$profileTarget.lucky-new" -Force
+    }
+} else {
+    Invoke-LuckyAction -Message "Sauvegarde + installation du profil vers $profileTarget" -Action {
+        Ensure-Dir -Path $profileTargetDir
+        if ((Test-Path -LiteralPath $profileTarget) -and
+            ((Get-LuckyTextHash -Path $profileTarget) -ne (Get-LuckyTextHash -Path $profileSource))) {
+            $backup = "$profileTarget.bak.mvnuel.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+            Copy-Item -LiteralPath $profileTarget -Destination $backup -Force
+            Write-Host "    Profil sauvegarde vers: $backup"
+        }
+        Copy-Item -LiteralPath $profileSource -Destination $profileTarget -Force
+        if (Test-Path -LiteralPath "$profileTarget.lucky-new") {
+            Remove-Item -LiteralPath "$profileTarget.lucky-new" -Force
+        }
+        Remove-LuckyState -Key "profile_sha"
+        Ensure-Dir -Path (Split-Path -Parent -Path (Get-LuckyStatePath))
+        Add-Content -LiteralPath (Get-LuckyStatePath) -Value "profile_sha=$(Get-LuckyTextHash -Path $profileTarget)"
+    }
+}
+
+# Installé par .msi : note la version appliquée à ce compte.
+if (Test-Path -LiteralPath (Join-Path -Path $repoRoot -ChildPath "packaged")) {
+    Invoke-LuckyAction -Message "Marqueur de version" -Action {
+        $applied = (Get-Content -LiteralPath (Join-Path -Path $repoRoot -ChildPath "VERSION") -Raw).Trim()
+        Set-Content -LiteralPath (Join-Path -Path $themeTargetDir -ChildPath "version") -Value $applied -NoNewline
+    }
 }
 
 Write-Host "==> Fichiers utilitaires (aliases/functions)..."
 $aliasesPath = Join-Path -Path $profileTargetDir -ChildPath "aliases.ps1"
 $functionsPath = Join-Path -Path $profileTargetDir -ChildPath "functions.ps1"
 Invoke-LuckyAction -Message "Creation des fichiers aliases.ps1 / functions.ps1 si absents" -Action {
-    if (-not (Test-Path -LiteralPath $aliasesPath)) { New-Item -ItemType File -Path $aliasesPath | Out-Null }
-    if (-not (Test-Path -LiteralPath $functionsPath)) { New-Item -ItemType File -Path $functionsPath | Out-Null }
+    if (-not (Test-Path -LiteralPath $aliasesPath)) {
+        New-Item -ItemType File -Path $aliasesPath | Out-Null
+        Add-LuckyState -Key "aliases_created"
+    }
+    if (-not (Test-Path -LiteralPath $functionsPath)) {
+        New-Item -ItemType File -Path $functionsPath | Out-Null
+        Add-LuckyState -Key "functions_created"
+    }
 }
 
 if (Confirm-Step -Message "Importer un profil Windows Terminal Mvnuel d'exemple ?" -Yes:$Yes) {

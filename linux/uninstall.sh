@@ -3,6 +3,11 @@
 # Désinstalle ce qui a été mis en place par, dans l'ordre :
 #   linux/install_powerline.sh → linux/install_terminal.sh → linux/install_profile.sh
 #
+# Les fichiers que vous aviez avant l'installation sont restaurés depuis leurs
+# sauvegardes .bak.mvnuel-*. Ce que le journal d'installation
+# (~/.config/mvnuel/install-state) n'attribue pas à Lucky Terminal (oh-my-posh,
+# Oh My Zsh, plug-ins, shell...) n'est jamais retiré par --yes.
+#
 # Usage (depuis la racine du dépôt) :
 #   ./linux/uninstall.sh                   # demande confirmation avant actions sensibles
 #   ./linux/uninstall.sh --yes             # sans invite (adapté aux scripts)
@@ -14,8 +19,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../scripts/_common.sh
 . "${SCRIPT_DIR}/../scripts/_common.sh"
-
-MVNUEL_PROFILE_ID="fb358fc9-49ea-4252-ad34-1d25c649e633"
+# shellcheck source=../scripts/_uninstall.sh
+. "${SCRIPT_DIR}/../scripts/_uninstall.sh"
 
 APT_PURGE=0
 parse_common_args "$@"
@@ -35,152 +40,33 @@ done
 log_info "=== Désinstallation du profil terminal Mvnuel ==="
 echo ""
 
-# --- 1) powerline-status (pipx), comme install_powerline.sh ---
-if command -v pipx >/dev/null 2>&1; then
-  if pipx list 2>/dev/null | grep -q powerline-status; then
-    log_info "[1/6] Désinstallation de powerline-status (pipx)..."
-    lucky_run pipx uninstall powerline-status || true
-  else
-    log_info "[1/6] powerline-status absent de pipx — ignoré."
-  fi
-else
-  log_info "[1/6] pipx introuvable — étape pipx ignorée."
-fi
+log_info "[1/6] powerline-status et ~/.vimrc..."
+lucky_remove_powerline_status
+lucky_restore_or_remove "$HOME/.vimrc" "$LUCKY_MARK_VIMRC" "${SCRIPT_DIR}/configs/.vimrc"
 
-# --- 2) Vim : sauvegarde du .vimrc imposé par le dépôt (Powerline) ---
-if [[ -f "$HOME/.vimrc" ]]; then
-  if grep -q 'powerline/bindings/vim' "$HOME/.vimrc" 2>/dev/null; then
-    bak="$HOME/.vimrc.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
-    log_info "[2/6] Sauvegarde de ~/.vimrc → $bak"
-    lucky_run mv "$HOME/.vimrc" "$bak"
-  else
-    log_info "[2/6] ~/.vimrc ne contient pas la config Powerline du dépôt — laissé tel quel."
-  fi
-else
-  log_info "[2/6] Pas de ~/.vimrc — rien à retirer."
-fi
+log_info "[2/6] Polices (~/.fonts)..."
+lucky_remove_fonts "${SCRIPT_DIR}/fonts" "$HOME/.fonts"
 
-# --- 3) Polices copiées depuis linux/fonts/ vers ~/.fonts/ ---
-if [[ -d "$HOME/.fonts/RobotoMono" ]]; then
-  log_info "[3/6] Suppression de ~/.fonts/RobotoMono (Roboto Mono for Powerline)..."
-  lucky_run rm -rf "$HOME/.fonts/RobotoMono"
-  if command -v fc-cache >/dev/null 2>&1; then
-    lucky_run fc-cache -fv "$HOME/.fonts" 2>/dev/null || true
-  fi
-else
-  log_info "[3/6] ~/.fonts/RobotoMono absent — ignoré."
-fi
+log_info "[3/6] Profils de terminaux..."
+lucky_remove_gnome_profile
+lucky_restore_or_remove "$HOME/.local/share/konsole/Mvnuel.colorscheme" "$LUCKY_MARK_KONSOLE" "${SCRIPT_DIR}/configs/Mvnuel.colorscheme"
+lucky_restore_or_remove "$HOME/.config/alacritty/alacritty.toml" "$LUCKY_MARK_TERMINAL" "${SCRIPT_DIR}/configs/alacritty-mvnuel.toml"
+lucky_restore_or_remove "$HOME/.config/kitty/kitty.conf" "$LUCKY_MARK_TERMINAL" "${SCRIPT_DIR}/configs/kitty-mvnuel.conf"
+lucky_restore_or_remove "$HOME/.config/wezterm/wezterm.lua" "$LUCKY_MARK_TERMINAL" "${SCRIPT_DIR}/configs/wezterm-mvnuel.lua"
+lucky_remove_xfce_block "${SCRIPT_DIR}/configs/xfce4-terminal.rc"
 
-# --- 4) Profil GNOME Terminal (install_profile.sh / dconf) ---
-if command -v dconf >/dev/null 2>&1; then
-  log_info "[4/6] Retrait du profil GNOME Terminal « Mvnuel » (dconf)..."
-  if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
-    log_info "[dry-run] étape Python/dconf non exécutée (profile=$MVNUEL_PROFILE_ID)"
-  elif python3 - "$MVNUEL_PROFILE_ID" <<'PY'; then
-import subprocess
-import sys
-import ast
-import re
+log_info "[4/6] Configurations des shells..."
+lucky_restore_zshrc "${SCRIPT_DIR}/configs/.zshrc"
+lucky_restore_or_remove "$HOME/.dircolors" "$LUCKY_MARK_DIRCOLORS" "${SCRIPT_DIR}/configs/dircolors"
+lucky_strip_prompt_lines "$HOME/.bashrc"
+lucky_strip_prompt_lines "$HOME/.config/fish/config.fish"
+lucky_restore_shell
 
-profile = sys.argv[1]
-key_list = "/org/gnome/terminal/legacy/profiles:/list"
-key_default = "/org/gnome/terminal/legacy/profiles:/default"
+log_info "[5/6] Oh My Zsh, oh-my-posh et ~/.config/mvnuel..."
+lucky_remove_ohmyzsh "${SCRIPT_DIR}/configs"
+lucky_remove_ohmyposh
+lucky_remove_mvnuel_dir "${SCRIPT_DIR}/.."
 
-def dread(k):
-    try:
-        out = subprocess.check_output(["dconf", "read", k], text=True, stderr=subprocess.DEVNULL).strip()
-    except subprocess.CalledProcessError:
-        return None
-    return out
-
-def dwrite(k, v):
-    subprocess.check_call(["dconf", "write", k, v])
-
-raw = dread(key_list)
-if raw in (None, "", "@as []"):
-    print("Liste de profils vide ou absente — rien à modifier pour GNOME Terminal.")
-    sys.exit(0)
-
-# GVariant typique : "['uuid1', 'uuid2']"
-s = raw
-try:
-    uuids = ast.literal_eval(s)
-except (ValueError, SyntaxError):
-    uuids = re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", s)
-
-if not isinstance(uuids, list):
-    print("Impossible d'analyser la liste de profils — passez cette étape ou réinitialisez les profils à la main.")
-    sys.exit(0)
-
-if profile not in uuids:
-    print("UUID du profil Mvnuel absent de la liste — profils dconf inchangés pour la liste.")
-else:
-    new_uuids = [u for u in uuids if u != profile]
-    if not new_uuids:
-        print(
-            "Attention : il ne resterait aucun profil. "
-            "Réinitialisation complète des profils GNOME Terminal (comme une remise à zéro)."
-        )
-        subprocess.check_call(["dconf", "reset", "-f", "/org/gnome/terminal/legacy/profiles:/"])
-        sys.exit(0)
-
-    def fmt_list(lst):
-        return "[" + ", ".join("'" + u + "'" for u in lst) + "]"
-
-    dwrite(key_list, fmt_list(new_uuids))
-
-    cur_default = dread(key_default)
-    if cur_default is not None and profile in cur_default:
-        replacement = "'" + new_uuids[0] + "'"
-        dwrite(key_default, replacement)
-
-    subprocess.call(
-        ["dconf", "reset", "-f", f"/org/gnome/terminal/legacy/profiles:/:{profile}/"],
-        stderr=subprocess.DEVNULL,
-    )
-    print("Profil Mvnuel retiré et entrée dconf nettoyée.")
-PY
-    :
-  else
-    log_warn "    (avertissement : la partie dconf a signalé un problème — vérifiez les profils dans Préférences du terminal.)"
-  fi
-else
-  log_info "[4/6] dconf absent — profil terminal non modifié (pas GNOME ?)."
-fi
-
-# --- 5) Shell par défaut → bash, puis Oh My Zsh ---
-BASH_PATH="$(command -v bash || true)"
-[[ -n "$BASH_PATH" ]] || die "bash introuvable dans le PATH." "$LUCKY_EXIT_MISSING_TOOL"
-
-if [[ "$SHELL" != "$BASH_PATH" ]] && [[ -x "$BASH_PATH" ]]; then
-  if confirm "Passer le shell de connexion par défaut à bash ($BASH_PATH) ?"; then
-    log_info "[5a/6] chsh → bash"
-    lucky_run chsh -s "$BASH_PATH" || log_warn "    chsh a échoué — exécutez : chsh -s $BASH_PATH"
-  fi
-else
-  log_info "[5a/6] Shell par défaut déjà bash ou chsh ignoré."
-fi
-
-if [[ -f "$HOME/.oh-my-zsh/tools/uninstall.sh" ]]; then
-  if confirm "Supprimer Oh My Zsh (~/.oh-my-zsh) et renommer ~/.zshrc ?"; then
-    log_info "[5b/6] Lancement du désinstalleur officiel Oh My Zsh..."
-    if [[ "${LUCKY_DRY_RUN:-0}" -eq 1 ]]; then
-      log_info "[dry-run] printf 'y\\n' | bash $HOME/.oh-my-zsh/tools/uninstall.sh"
-    else
-      printf 'y\n' | bash "$HOME/.oh-my-zsh/tools/uninstall.sh" || true
-    fi
-  fi
-else
-  log_info "[5b/6] Pas de ~/.oh-my-zsh/tools/uninstall.sh — suppression manuelle si besoin."
-  if [[ -d "$HOME/.oh-my-zsh" ]] && confirm "Supprimer le dossier ~/.oh-my-zsh ?"; then
-    lucky_run rm -rf "$HOME/.oh-my-zsh"
-  fi
-  if [[ -f "$HOME/.zshrc" ]] && confirm "Renommer ~/.zshrc en sauvegarde ?"; then
-    lucky_run mv "$HOME/.zshrc" "$HOME/.zshrc.bak.mvnuel-$(date +%Y%m%d-%H%M%S)"
-  fi
-fi
-
-# --- 6) Paquets APT optionnels (install_powerline.sh) ---
 if [[ "$APT_PURGE" -eq 1 ]]; then
   log_info "[6/6] Désinstallation des paquets apt (fonts-powerline)..."
   lucky_run sudo apt-get remove -y --auto-remove fonts-powerline || true
@@ -190,7 +76,4 @@ else
 fi
 
 echo ""
-log_ok "Terminé. Fermez tous les terminaux, rouvrez-en un : vous devriez être en bash sans thème Mvnuel."
-log_info "Si le terminal graphique reste bizarre : Préférences → profil par défaut, ou"
-log_info "  dconf reset -f /org/gnome/terminal/legacy/profiles:/"
-log_info "(efface tous les profils GNOME Terminal — à réserver en dernier recours.)"
+log_ok "Terminé. Fermez tous les terminaux, puis rouvrez-en un."

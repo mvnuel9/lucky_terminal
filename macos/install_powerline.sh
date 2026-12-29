@@ -36,6 +36,11 @@ require_cmd brew 'installez Homebrew : /bin/bash -c "$(curl -fsSL https://raw.gi
 
 log_info "=== Installation Powerline (macOS) ==="
 
+# Polices déjà là avant toute installation : la désinstallation les laissera.
+if [[ -d "${HOME}/Library/Fonts/RobotoMono" ]] && ! lucky_was_installed; then
+  lucky_state_set fonts_preexisting
+fi
+
 log_info "[1/4] Mise à jour Homebrew et installation des dépendances (python, pipx, git, coreutils)..."
 lucky_run brew update
 lucky_run brew install python pipx git coreutils
@@ -51,8 +56,10 @@ if pipx list 2>/dev/null | grep -q powerline-status; then
 elif [[ -n "$POWERLINE_STATUS_VERSION" ]]; then
   log_info "    version épinglée : $POWERLINE_STATUS_VERSION"
   lucky_run pipx install "powerline-status==$POWERLINE_STATUS_VERSION"
+  lucky_state_set pipx_powerline
 else
   lucky_run pipx install powerline-status
+  lucky_state_set pipx_powerline
 fi
 
 if [[ -f "${CONFIGS}/.vimrc" ]]; then

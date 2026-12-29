@@ -1,4 +1,4 @@
-# Fonctions utilitaires partagées par les scripts d'installation Windows.
+﻿# Fonctions utilitaires partagées par les scripts d'installation Windows.
 # Dot-sourcer en début de script :  . (Join-Path $PSScriptRoot "_common.ps1")
 #
 # Pendant PowerShell de scripts/_common.sh (Bash). Les constantes
@@ -193,6 +193,78 @@ function Test-RobotoMonoNerdFontInstalled {
     }
 
     return $false
+}
+
+# --- Journal d'installation (même format que scripts/_common.sh) -------------
+# Note ce que Lucky Terminal a réellement ajouté : la désinstallation ne retire
+# sans question que ce qui y figure.
+function Get-LuckyStatePath {
+    return (Join-Path -Path $HOME -ChildPath '.config\mvnuel\install-state')
+}
+
+function Test-LuckyState {
+    param([Parameter(Mandatory = $true)][string]$Key)
+
+    $path = Get-LuckyStatePath
+    if (-not (Test-Path -LiteralPath $path)) {
+        return $false
+    }
+    return [bool](Select-String -LiteralPath $path -Pattern "^$([regex]::Escape($Key))=" -Quiet)
+}
+
+function Remove-LuckyState {
+    param([Parameter(Mandatory = $true)][string]$Key)
+
+    $path = Get-LuckyStatePath
+    if ($Script:Lucky_DryRun -or -not (Test-Path -LiteralPath $path)) {
+        return
+    }
+    $rest = @(Get-Content -LiteralPath $path | Where-Object { $_ -notmatch "^$([regex]::Escape($Key))=" })
+    if ($rest.Count -gt 0) {
+        Set-Content -LiteralPath $path -Value $rest
+    } else {
+        Remove-Item -LiteralPath $path -Force
+    }
+}
+
+function Get-LuckyState {
+    param([Parameter(Mandatory = $true)][string]$Key)
+
+    $path = Get-LuckyStatePath
+    if (-not (Test-Path -LiteralPath $path)) {
+        return $null
+    }
+    foreach ($line in (Get-Content -LiteralPath $path)) {
+        if ($line -like "$Key=*") {
+            return $line.Substring($Key.Length + 1)
+        }
+    }
+    return $null
+}
+
+# Empreinte d'un fichier texte, insensible au BOM et aux fins de ligne.
+function Get-LuckyTextHash {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $text = [System.IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text))
+    } finally {
+        $sha.Dispose()
+    }
+    return ([System.BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
+}
+
+function Add-LuckyState {
+    param([Parameter(Mandatory = $true)][string]$Key)
+
+    if ($Script:Lucky_DryRun -or (Test-LuckyState -Key $Key)) {
+        return
+    }
+    $path = Get-LuckyStatePath
+    Ensure-Dir -Path (Split-Path -Parent -Path $path)
+    Add-Content -LiteralPath $path -Value "$Key=1"
 }
 
 function Ensure-Dir {

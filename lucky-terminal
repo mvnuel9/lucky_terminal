@@ -23,7 +23,14 @@
 #
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Suit les liens symboliques (ex. /usr/bin/lucky-terminal -> /usr/share/…).
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  link_dir="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" == /* ]] || SOURCE="$link_dir/$SOURCE"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 # shellcheck source=scripts/_common.sh
 . "${SCRIPT_DIR}/scripts/_common.sh"
 
@@ -48,14 +55,7 @@ EOF
 }
 
 get_version() {
-  local v="unknown"
-  if [[ -f "${SCRIPT_DIR}/version" ]]; then
-    v="$(tr -d '[:space:]' <"${SCRIPT_DIR}/version")"
-  elif command -v git >/dev/null 2>&1 && git -C "${SCRIPT_DIR}" rev-parse >/dev/null 2>&1; then
-    v="$(git -C "${SCRIPT_DIR}" describe --tags --abbrev=0 2>/dev/null || true)"
-    v="${v#v}"
-  fi
-  printf '%s\n' "$v"
+  printf '%s\n' "$(lucky_resolve_version "${SCRIPT_DIR}")"
 }
 
 theme_active() {
@@ -151,6 +151,10 @@ fi
 
 case "$CMD" in
   install | uninstall)
+    # Sous sudo, on configurerait le compte root au lieu du vôtre.
+    if [[ "$(id -u)" -eq 0 && -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
+      die "Lancez « lucky-terminal ${CMD} » sans sudo : le mot de passe sera demandé si besoin." "$LUCKY_EXIT_USAGE"
+    fi
     OS_NAME="$(lucky_os)"
     case "$OS_NAME" in
       linux | macos)
@@ -166,6 +170,7 @@ case "$CMD" in
     esac
     ;;
   bundle)
+    [[ -f "${SCRIPT_DIR}/scripts/bundle.sh" ]] || die "« bundle » n'est disponible que depuis le dépôt." "$LUCKY_EXIT_MISSING_FILE"
     bash "${SCRIPT_DIR}/scripts/bundle.sh" "$@"
     ;;
   doctor)
